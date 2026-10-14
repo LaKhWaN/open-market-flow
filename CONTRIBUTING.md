@@ -68,10 +68,15 @@ bash scripts/smoke_compose.sh               # needs Docker
 
 ## Adding a broker adapter
 
-1. Read the broker's **current official** API documentation. Check that market data is free and licensed for personal use, and find the websocket instrument limits and the rate limits.
-2. Implement the `MarketDataAdapter` protocol from `backend/src/omf/adapters/base.py` in `backend/src/omf/adapters/<broker>/`. It must output the normalised `Instrument`, `Tick` and `Candle` models from `backend/src/omf/models.py`. IST-aware timestamps are required; candle `ts` is the bucket start.
-3. Test with synthetic payloads shaped like the documented responses (HTTP mocked with `respx`). Never use captured real responses.
-4. Register the broker name for `broker.name` in `config/app.yaml`, and add `docs/setup/<broker>.md` written the same way as `docs/setup/upstox.md`, with official links and a verification date.
+1. Copy `backend/src/omf/adapters/_template/` to `backend/src/omf/adapters/<broker>/` and follow the steps in
+   its `adapter.py` docstring.
+2. Write down every endpoint, field and limit you rely on, with links to the broker's official docs, in
+   `docs/setup/broker-research.md`. Do not rely on blog posts or memory.
+3. Add `backend/tests/adapters/test_<broker>_conformance.py` that runs `ALL_CHECKS` from
+   `backend/tests/adapters/conformance.py` against your adapter with **synthetic** responses.
+   `test_upstox_conformance.py` is the worked example. The suite must pass unchanged.
+4. Add a setup guide `docs/setup/<broker>.md` in the style of `docs/setup/upstox.md`.
+5. Market data from broker APIs is for personal use. Never add code that shares it with other people.
 
 ## Pull requests
 
