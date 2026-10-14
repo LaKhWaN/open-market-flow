@@ -103,3 +103,10 @@ def test_cli_writes_output(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.output
     assert out.read_text(encoding="utf-8") == render_methodology(ScoringConfig(), AppConfig())
+
+
+def test_render_documents_zone_statistics() -> None:
+    text = render_methodology(ScoringConfig(), AppConfig())
+    assert "## 17. Zone statistics (your recordings)" in text
+    assert "fewer than 30 held-or-invalidated zones" in text
+    assert find_banned_terms(text) == []

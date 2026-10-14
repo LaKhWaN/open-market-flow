@@ -206,6 +206,11 @@ class HistoryConfig(Section):
     max_requests_per_second: float = Field(default=20.0, gt=0, le=50)  # Upstox limit: 50/s
 
 
+class StatsConfig(Section):
+    min_sample: PositiveInt = 30  # fewer held-or-invalidated zones in a group → "insufficient data"
+    cache_file: str = "stats.duckdb"  # created inside paths.data_dir
+
+
 class AppConfig(Section):
     server: ServerConfig = Field(default_factory=ServerConfig)
     session: SessionConfig = Field(default_factory=SessionConfig)
@@ -215,6 +220,7 @@ class AppConfig(Section):
     recording: RecordingConfig = Field(default_factory=RecordingConfig)
     ban_list: BanListConfig = Field(default_factory=BanListConfig)
     history: HistoryConfig = Field(default_factory=HistoryConfig)
+    stats: StatsConfig = Field(default_factory=StatsConfig)
 
 
 # --------------------------------------------------------------- calendar.yaml

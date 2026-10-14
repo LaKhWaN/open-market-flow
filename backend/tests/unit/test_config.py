@@ -163,3 +163,11 @@ def test_cli_config_validate_fails(config_dir: Path) -> None:
     result = CliRunner().invoke(app, ["config", "validate", "--config-dir", str(config_dir)])
     assert result.exit_code == 1
     assert "strength.k" in result.output
+
+
+def test_stats_defaults() -> None:
+    from omf.config.loader import load_config
+    from omf.config.schema import StatsConfig
+
+    assert AppConfig().stats == StatsConfig(min_sample=30, cache_file="stats.duckdb")
+    assert load_config().app.stats == StatsConfig()

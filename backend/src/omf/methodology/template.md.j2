@@ -202,3 +202,17 @@ about future price moves.
 
 The interface uses neutral terms: zone, setup, reference level, invalidation level. It never tells anyone to
 enter or exit a trade and never promises outcomes.
+
+## 17. Zone statistics (your recordings)
+
+The Stats page re-evaluates every order block in your own recorded sessions with the parameters above.
+It groups them by direction, sector, formation time, displacement type, and whether the stock was on its
+board when the zone formed. At the end of each session a zone is:
+
+- **held**: price traded into the zone and no 5-minute candle closed beyond it;
+- **invalidated**: a 5-minute candle closed beyond the zone (minutes from formation are reported);
+- **untested**: price never returned to the zone.
+
+Hold rate = held / (held + invalidated), shown with a 95% Wilson interval.
+Groups with fewer than {{ app.stats.min_sample }} held-or-invalidated zones show "insufficient data".
+Today's session is counted from the next day. These figures describe past sessions only; they are not a forecast.

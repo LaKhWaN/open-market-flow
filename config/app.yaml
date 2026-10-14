@@ -29,3 +29,6 @@ ban_list:
 history:
   fetch_concurrency: 5
   max_requests_per_second: 20
+stats:
+  min_sample: 30             # fewer held-or-invalidated zones in a group -> "insufficient data"
+  cache_file: stats.duckdb   # created inside paths.data_dir
