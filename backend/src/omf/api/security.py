@@ -6,6 +6,7 @@ import base64
 import binascii
 import json
 import logging
+import os
 import secrets
 import threading
 from collections.abc import Iterable
@@ -26,6 +27,13 @@ class BindRefused(Exception):
 
 
 def check_bind(host: str, server: ServerConfig) -> None:
+    published = os.environ.get("OMF_PUBLISHED_BIND")  # set by docker-compose from OMF_BIND
+    if server.behind_proxy and not server.lan_access and published and published not in LOOPBACK_HOSTS:
+        raise BindRefused(
+            f"Refusing to start: the container port is published on {published} (OMF_BIND) but "
+            "server.lan_access is off, so nothing would ask for a password. Set server.lan_access: true "
+            "and OMF_LAN_PASSWORD, or remove the OMF_BIND override."
+        )
     if host in LOOPBACK_HOSTS or server.lan_access or server.behind_proxy:
         return
     raise BindRefused(

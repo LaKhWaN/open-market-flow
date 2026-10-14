@@ -18,6 +18,8 @@ export interface StreamState {
   status: StatusOut | null;
   connection: Connection;
   error: string | null;
+  /** True when the live data path is dead or silent (no event within the watchdog window, or polling fails). */
+  offline: boolean;
 }
 
 export interface StreamOptions {
@@ -25,12 +27,14 @@ export interface StreamOptions {
   pollMs?: number;
   maxFailures?: number;
   sseRetryMs?: number;
+  /** An open stream with no event (incl. the 15 s heartbeat) for this long is treated as dead. */
+  watchdogMs?: number;
 }
 
 const ES_CLOSED = 2;
 const browserEventSource: EventSourceFactory = (url) => new EventSource(url) as unknown as EventSourceLike;
 
-const INITIAL: StreamState = { snapshot: null, status: null, connection: "connecting", error: null };
+const INITIAL: StreamState = { snapshot: null, status: null, connection: "connecting", error: null, offline: false };
 
 /**
  * One SSE connection per source. The latest event always wins (replay seeks may move backwards).
@@ -41,7 +45,7 @@ const INITIAL: StreamState = { snapshot: null, status: null, connection: "connec
  * The parent must remount (key={source}) when the source changes.
  */
 export function useSnapshotStream(source: Source, options: StreamOptions = {}): StreamState {
-  const { createEventSource = browserEventSource, pollMs = 5000, maxFailures = 3, sseRetryMs = 30000 } = options;
+  const { createEventSource = browserEventSource, pollMs = 5000, maxFailures = 3, sseRetryMs = 30000, watchdogMs = 25000 } = options;
   const [state, setState] = useState<StreamState>(INITIAL);
 
   useEffect(() => {
@@ -50,6 +54,9 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
     let failures = 0;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let watchdog: ReturnType<typeof setInterval> | null = null;
+    let lastEventAt = Date.now();
+    let isOpen = false;
 
     const refresh = async (): Promise<void> => {
       const [snap, status] = await Promise.allSettled([api.snapshot(source), api.status(source)]);
@@ -58,6 +65,7 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
         ...prev,
         snapshot: snap.status === "fulfilled" ? snap.value : prev.snapshot,
         status: status.status === "fulfilled" ? status.value : prev.status,
+        offline: snap.status === "rejected" && status.status === "rejected",
         error:
           snap.status === "rejected" && !(snap.reason instanceof ApiError && snap.reason.status === 404)
             ? String(snap.reason instanceof Error ? snap.reason.message : snap.reason)
@@ -87,21 +95,30 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
       if (disposed) return;
       const current = createEventSource(`/api/stream?source=${source}`);
       es = current;
+      const touch = (): void => {
+        lastEventAt = Date.now();
+      };
       current.onopen = () => {
+        touch();
+        isOpen = true;
         failures = 0;
         stopPolling();
         setState((prev) => ({ ...prev, connection: "open" }));
       };
       current.addEventListener("snapshot", (ev) => {
         const snapshot = JSON.parse(ev.data) as MarketSnapshot;
-        setState((prev) => ({ ...prev, snapshot, error: null }));
+        touch();
+        setState((prev) => ({ ...prev, snapshot, error: null, offline: false }));
       });
       current.addEventListener("status", (ev) => {
         const status = JSON.parse(ev.data) as StatusOut;
-        setState((prev) => ({ ...prev, status }));
+        touch();
+        setState((prev) => ({ ...prev, status, offline: false }));
       });
+      current.addEventListener("heartbeat", touch);
       current.onerror = () => {
         if (es !== current) return;
+        isOpen = false;
         failures += 1;
         if (failures >= maxFailures) {
           current.close();
@@ -119,6 +136,19 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
       };
     };
 
+    // A half-open socket (laptop sleep, mobile network switch) never fires onerror: watch for silence.
+    watchdog = setInterval(
+      () => {
+        if (disposed || !isOpen || es === null || Date.now() - lastEventAt <= watchdogMs) return;
+        isOpen = false;
+        es.close();
+        es = null;
+        setState((prev) => ({ ...prev, offline: true }));
+        connect();
+      },
+      Math.max(1000, Math.min(5000, Math.floor(watchdogMs / 5))),
+    );
+
     void refresh();
     connect();
 
@@ -127,8 +157,9 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
       es?.close();
       stopPolling();
       if (retryTimer !== null) clearTimeout(retryTimer);
+      if (watchdog !== null) clearInterval(watchdog);
     };
-  }, [source, createEventSource, pollMs, maxFailures, sseRetryMs]);
+  }, [source, createEventSource, pollMs, maxFailures, sseRetryMs, watchdogMs]);
 
   return state;
 }

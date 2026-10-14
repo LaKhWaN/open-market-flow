@@ -6,7 +6,7 @@ import { fmtTimeIST } from "../../lib/format";
 import { useStream } from "../../stream/StreamContext";
 import type { Connection } from "../../stream/useSnapshotStream";
 import { Disclaimer } from "./Disclaimer";
-import { FreshnessBadge } from "./FreshnessBadge";
+import { effectiveStatus, FreshnessBadge } from "./FreshnessBadge";
 
 const LINKS = [
   { to: "/", label: "Board", end: true },
@@ -26,7 +26,8 @@ export function asOfText(snapshot: MarketSnapshot | null, status: StatusOut | nu
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { snapshot, status, connection } = useStream();
+  const { snapshot, status, connection, offline } = useStream();
+  const shownStatus = effectiveStatus(status, offline);
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <a
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <FreshnessBadge status={status} />
+            <FreshnessBadge status={shownStatus} />
             <span data-testid="as-of">{asOfText(snapshot, status, connection)}</span>
           </div>
         </div>

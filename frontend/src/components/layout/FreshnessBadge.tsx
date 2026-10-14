@@ -11,6 +11,12 @@ const STYLES: Record<Freshness | "CONNECTING", string> = {
   CONNECTING: "bg-slate-500/15 text-slate-400 ring-slate-500/40",
 };
 
+/** A live board must not claim LIVE when the stream or polling is dead: show STALE instead. */
+export function effectiveStatus(status: StatusOut | null, offline: boolean): StatusOut | null {
+  if (status && offline && status.freshness === "LIVE") return { ...status, freshness: "STALE" };
+  return status;
+}
+
 export function freshnessText(status: StatusOut | null): string {
   if (!status) return "CONNECTING";
   switch (status.freshness) {

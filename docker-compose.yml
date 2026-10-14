@@ -20,6 +20,8 @@ x-backend: &backend
     OMF_BROKER: ${OMF_BROKER:-upstox}
     # Required: backend binds 0.0.0.0 inside the container behind nginx (contracts §11.2, Plan 04 Task 1).
     OMF_TRUST_PROXY: "1"
+    # Lets the backend refuse to start when the port is exposed beyond loopback without LAN mode + password.
+    OMF_PUBLISHED_BIND: ${OMF_BIND:-127.0.0.1}
   user: "${OMF_UID:-10001}:${OMF_GID:-10001}"
   volumes:
     - ./config:/app/config

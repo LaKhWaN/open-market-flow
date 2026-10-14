@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from concurrent.futures import Executor
@@ -12,7 +13,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from omf import __version__
-from omf.adapters.base import ConnectionEvent, FeedEvent, MarketDataAdapter
+from omf.adapters.base import AdapterError, ConnectionEvent, FeedEvent, MarketDataAdapter
 from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.candles.backfill import Backfill, backfill_intraday
@@ -26,8 +27,8 @@ from omf.market_calendar.calendar import SessionWindow, TradingCalendar
 from omf.market_calendar.clock import Clock, WallClock
 from omf.models import Tick, UniverseMember
 from omf.prepare import PreparedDay, load_prepared, prepare_day, prepared_path, save_prepared
-from omf.recorder.layout import list_recordings
-from omf.recorder.meta import RecordingMeta
+from omf.recorder.layout import RecordingPaths, list_recordings
+from omf.recorder.meta import RecordingMeta, read_meta
 from omf.recorder.replay import ReplaySource
 from omf.recorder.writer import RecordingWriter
 from omf.reference.ban_list import BanList
@@ -53,6 +54,13 @@ class _FeedEnd:
 _FEED_END = _FeedEnd()
 
 
+class _Refill:
+    """Candles re-fetched after a feed outage, delivered through the queue so the single consumer applies them."""
+
+    def __init__(self, backfill: Backfill) -> None:
+        self.backfill = backfill
+
+
 @dataclass(frozen=True)
 class ClosingView:
     host: EngineHost
@@ -67,6 +75,8 @@ def load_closing_view(recordings_dir: Path, *, before: date) -> ClosingView | No
         return None
     for d in sorted((x for x in list_recordings(recordings_dir) if x <= before), reverse=True):
         source = ReplaySource.for_date(recordings_dir, d)
+        if source.minutes() == 0:  # a session recorded with no candles carries no board worth showing
+            continue
         last: str | None = None
         for line in source.snapshots():
             last = line
@@ -113,6 +123,8 @@ class LiveSession:
         self.recordings_dir = cfg.resolve_path(cfg.app.paths.recordings_dir)
         self.scoring_store = ScoringConfigStore(cfg.scoring)  # one per app: routes, methodology and runners
         self.reconnects = 0
+        self.last_error: str | None = None  # last day-level failure; cleared when a day completes
+        self._retry_seconds = 30.0
         self._grace = timedelta(seconds=cfg.app.session.engine_delay_seconds)
 
     # ------------------------------------------------------------ queries
@@ -171,7 +183,17 @@ class LiveSession:
             if stop_at is not None and now >= stop_at:
                 return
             self._show_closing(before=today - timedelta(days=1))
-            await self._run_day(session, stop_at)
+            try:
+                await self._run_day(session, stop_at)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # setup/prepare/feed failures must not end the live task for good
+                self.last_error = f"{type(exc).__name__}: {exc}"
+                log.exception("live day failed; retrying in %.0f s", self._retry_seconds)
+                self.events.publish(StatusEvent("day_error"))
+                await self._sleep(self._retry_seconds)
+                continue
+            self.last_error = None
             if stop_at is not None:  # a bounded run ends with its day (rule 5); never re-run the same day
                 return
 
@@ -202,23 +224,44 @@ class LiveSession:
         path = prepared_path(self.cfg, d)
         if path.is_file():
             return load_prepared(path)
+        # ADR window, rollover and similar settings only act here, so prepare reads the live (edited) config.
+        prep_cfg = dataclasses.replace(self.cfg, scoring=self.scoring_store.current()[0])
+        status = await self.adapter.ensure_auth()
+        if not status.ok:  # without a token every history fetch fails and the empty day would be cached
+            raise AdapterError(f"broker login needed: {status.message}")
         store = HistoryStore(self.cfg.resolve_path(self.cfg.app.paths.db_path))
         try:
             if isinstance(self.adapter, FakeAdapter):  # synthetic sectors, no network ban list
                 prepared = await prepare_day(
                     self.adapter,
-                    self.cfg,
+                    prep_cfg,
                     d,
                     store=store,
                     sectors=self.adapter.sector_map(),
                     ban_list=BanList(d, frozenset(), "disabled", None),
                 )
             else:
-                prepared = await prepare_day(self.adapter, self.cfg, d, store=store)
+                prepared = await prepare_day(self.adapter, prep_cfg, d, store=store)
         finally:
             store.close()
+        failed = sum(1 for w in prepared.warnings if w.startswith("history_fetch_failed:"))
+        if prepared.universe and failed * 2 > len(prepared.instrument_keys):
+            raise AdapterError(
+                f"history unavailable for {failed} of {len(prepared.instrument_keys)} instruments; not caching"
+            )
         save_prepared(path, prepared, self.clock.now())
         return prepared
+
+    def _existing_meta(self, d: date) -> RecordingMeta | None:
+        path = RecordingPaths.for_date(self.recordings_dir, d).meta
+        if not path.is_file():
+            return None
+        try:
+            meta = read_meta(path)
+        except Exception:  # unreadable meta from a crashed run: start the day's meta afresh
+            log.warning("ignoring unreadable %s", path)
+            return None
+        return meta if meta.session_date == d else None
 
     async def _run_day(self, session: SessionWindow, stop_at: datetime | None) -> None:
         d = session.session_date
@@ -236,12 +279,18 @@ class LiveSession:
         meta = RecordingMeta.from_prepared(
             prepared, self.cfg, broker=self.adapter.name, app_version=__version__, started_at=self.clock.now()
         )
-        meta = meta.model_copy(
-            update={
-                "backfilled_until": backfill.until,
-                "warnings": [*meta.warnings, *_backfill_warnings(backfill)],
-            }
-        )
+        update: dict[str, object] = {
+            "backfilled_until": backfill.until,
+            "warnings": [*meta.warnings, *_backfill_warnings(backfill)],
+        }
+        previous_meta = self._existing_meta(d)
+        if previous_meta is not None:
+            # A restart on the same day must not shrink the replayable range: keep the original
+            # start and backfill point, and keep what the earlier run(s) already warned about.
+            update["started_at"] = previous_meta.started_at
+            update["backfilled_until"] = previous_meta.backfilled_until
+            update["warnings"] = list(dict.fromkeys([*previous_meta.warnings, *update["warnings"]]))  # type: ignore[misc]
+        meta = meta.model_copy(update=update)
         recording = self.cfg.app.recording
         writer = (
             RecordingWriter(
@@ -296,7 +345,7 @@ class LiveSession:
     async def _stream(
         self, runner: SessionRunner, keys: Sequence[str], session: SessionWindow, stop_at: datetime | None
     ) -> None:
-        queue: asyncio.Queue[FeedEvent | _FeedEnd] = asyncio.Queue()
+        queue: asyncio.Queue[FeedEvent | _FeedEnd | _Refill] = asyncio.Queue()
         reader = asyncio.create_task(self._read_feed(keys, queue, session))
         feed_done = False
         try:
@@ -306,7 +355,7 @@ class LiveSession:
                     break
                 if now >= session.close + runner.grace:
                     break
-                item: FeedEvent | _FeedEnd | None
+                item: FeedEvent | _FeedEnd | _Refill | None
                 try:
                     item = await asyncio.wait_for(queue.get(), timeout=self._timer_interval)
                 except TimeoutError:
@@ -314,6 +363,8 @@ class LiveSession:
                 while item is not None:
                     if isinstance(item, _FeedEnd):
                         feed_done = True
+                    elif isinstance(item, _Refill):  # seed between events: no race with the runner
+                        runner.add_gap_candles(item.backfill.all_candles(), record=True)
                     else:
                         await runner.process_event(item)
                     item = queue.get_nowait() if not queue.empty() else None
@@ -326,7 +377,10 @@ class LiveSession:
                 await reader
 
     async def _read_feed(
-        self, keys: Sequence[str], queue: asyncio.Queue[FeedEvent | _FeedEnd], session: SessionWindow
+        self,
+        keys: Sequence[str],
+        queue: asyncio.Queue[FeedEvent | _FeedEnd | _Refill],
+        session: SessionWindow,
     ) -> None:
         attempt = 0
         while not self._stop.is_set():
@@ -362,6 +416,31 @@ class LiveSession:
                 )
             )
             await self._sleep(delay)
+            await self._refill_gap(keys, queue, session)
+
+    async def _refill_gap(
+        self,
+        keys: Sequence[str],
+        queue: asyncio.Queue[FeedEvent | _FeedEnd | _Refill],
+        session: SessionWindow,
+    ) -> None:
+        """After an outage re-fetch today's finished 1-minute candles so the lost minutes are not skipped."""
+        if self.clock.now() >= session.close:
+            return
+        try:
+            backfill = await backfill_intraday(
+                self.adapter,
+                keys,
+                self.clock.now(),
+                session,
+                concurrency=self.cfg.app.history.fetch_concurrency,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # a failed refill must not stop the reconnect
+            log.warning("gap refill after reconnect failed (%s)", type(exc).__name__)
+            return
+        queue.put_nowait(_Refill(backfill))
 
 
 def _backfill_warnings(backfill: Backfill) -> list[str]:

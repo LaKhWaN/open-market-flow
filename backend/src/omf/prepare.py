@@ -59,6 +59,19 @@ class PreparedDay:
         return keys
 
 
+def expected_previous_session(
+    cfg: LoadedConfig, session_for: SessionLookup, d: date, *, fake: bool
+) -> date | None:
+    """The previous session the daily history must contain, or None when it cannot be known.
+
+    With no calendar entry for the year (real broker), weekday holidays look like trading days, so guessing
+    would blank every previous close; None means "use the latest daily candle before `d`".
+    """
+    if not fake and not TradingCalendar(cfg.calendar, cfg.app.session).has_year(d.year):
+        return None
+    return previous_session_date(session_for, d)
+
+
 def previous_session_date(session_for: SessionLookup, d: date) -> date | None:
     day = d
     for _ in range(MAX_LOOKBACK_DAYS):
@@ -149,7 +162,7 @@ async def prepare_day(
     )
     warnings.extend(f"history_fetch_failed:{key}" for key in sorted(report.failed))
 
-    expected_prev = previous_session_date(session_for, session_date)
+    expected_prev = expected_previous_session(cfg, session_for, session_date, fake=fake)
     contexts: dict[str, DayContext] = {}
     for member in built.members:
         future_daily = (

@@ -172,3 +172,16 @@ def test_log_redaction_keeps_structured_args_and_still_redacts_secrets() -> None
     )
     assert "super-secret-token-value" not in leaky.getMessage()
     assert "***" in leaky.getMessage()
+
+
+def test_published_non_loopback_port_requires_lan_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review finding 6: behind the proxy every client check is skipped, so exposing the published port
+    beyond loopback (OMF_BIND=0.0.0.0) without LAN mode + password must refuse to start."""
+    monkeypatch.setenv("OMF_PUBLISHED_BIND", "0.0.0.0")
+    with pytest.raises(BindRefused, match="OMF_BIND"):
+        check_bind("0.0.0.0", ServerConfig(behind_proxy=True))
+    check_bind("0.0.0.0", ServerConfig(behind_proxy=True, lan_access=True))  # opted in (needs the password)
+    monkeypatch.setenv("OMF_PUBLISHED_BIND", "127.0.0.1")
+    check_bind("0.0.0.0", ServerConfig(behind_proxy=True))
+    monkeypatch.delenv("OMF_PUBLISHED_BIND")
+    check_bind("0.0.0.0", ServerConfig(behind_proxy=True))  # not in Docker compose: unchanged

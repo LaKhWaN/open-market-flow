@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { StatusOut } from "../../api/types";
 import { statusLiveFixture, statusReplayFixture } from "../../test/fixtures";
-import { FreshnessBadge, freshnessText } from "./FreshnessBadge";
+import { effectiveStatus, FreshnessBadge, freshnessText } from "./FreshnessBadge";
 
 const withFreshness = (freshness: StatusOut["freshness"]): StatusOut => ({ ...statusLiveFixture, freshness });
 
@@ -27,5 +27,19 @@ describe("FreshnessBadge", () => {
     const badge = screen.getByRole("status");
     expect(badge).toHaveTextContent("STALE");
     expect(badge).toHaveAttribute("aria-label", "Data freshness: STALE");
+  });
+});
+
+describe("effectiveStatus (review finding 7)", () => {
+  it("never shows LIVE while the data path is offline", () => {
+    expect(effectiveStatus(withFreshness("LIVE"), true)?.freshness).toBe("STALE");
+    expect(freshnessText(effectiveStatus(withFreshness("LIVE"), true))).toBe("STALE");
+  });
+
+  it("leaves other states and an online stream alone", () => {
+    expect(effectiveStatus(withFreshness("LIVE"), false)?.freshness).toBe("LIVE");
+    expect(effectiveStatus(withFreshness("MARKET_CLOSED"), true)?.freshness).toBe("MARKET_CLOSED");
+    expect(effectiveStatus(statusReplayFixture, true)?.freshness).toBe("REPLAY");
+    expect(effectiveStatus(null, true)).toBeNull();
   });
 });

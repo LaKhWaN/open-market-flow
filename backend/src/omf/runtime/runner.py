@@ -83,6 +83,15 @@ class SessionRunner:
         if record and self._recorder is not None:
             self._recorder.write_candles(candles)
 
+    def add_gap_candles(self, candles: list[Candle], *, record: bool) -> None:
+        """Candles re-fetched after a feed outage (the builder cannot be re-seeded mid-session).
+
+        They go straight into the engine's store and the recording; the builder's own state is untouched.
+        """
+        self.host.add_candles(candles)
+        if record and self._recorder is not None:
+            self._recorder.write_candles(candles)
+
     async def process_event(self, event: FeedEvent) -> None:
         async with self._lock:
             if isinstance(event, Tick):

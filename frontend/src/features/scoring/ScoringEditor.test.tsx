@@ -92,4 +92,26 @@ describe("ScoringEditor", () => {
     expect(screen.getByLabelText("k")).toHaveValue("2");
     expect(await screen.findByText("strength.k: 2.5 → 2")).toBeInTheDocument();
   });
+  it("says pre-market settings (ADR, rollover) apply at the next prepare, not the next minute (review finding 8)", async () => {
+    mockFetch({
+      "/api/config/scoring": EDITOR,
+      "POST /api/config/scoring/validate": validateOk(2.5, 3),
+      "PUT /api/config/scoring": () =>
+        jsonResponse({
+          scoring_hash: "h2",
+          changes: [
+            { path: "strength.k", old: 2.5, new: 3 },
+            { path: "adr.window_calendar_days", old: 50, new: 30 },
+          ],
+          backup: null,
+          effective: "from the next minute",
+        }),
+    });
+    render(<ScoringEditor debounceMs={0} />);
+    fireEvent.change(await screen.findByLabelText("k"), { target: { value: "3" } });
+    const save = screen.getByRole("button", { name: "Save changes" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    expect(await screen.findByText(/ADR and rollover settings apply at the next pre-market prepare/)).toBeInTheDocument();
+  });
 });

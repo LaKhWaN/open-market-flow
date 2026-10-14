@@ -77,7 +77,10 @@ export function ScoringEditor({ debounceMs = 400 }: { debounceMs?: number }) {
       const result = await updateScoring(parsed.config, server.scoring_hash);
       await reload();
       const kept = result.backup ? ` Previous file kept at ${result.backup}.` : "";
-      setStatus({ kind: "saved", message: `Saved. Applies from the next minute.${kept}` });
+      // ADR window and rollover only act during the pre-market prepare, so say so instead of "next minute".
+      const preMarket = result.changes.some((c) => c.path.startsWith("adr.") || c.path === "oi.rollover");
+      const note = preMarket ? " ADR and rollover settings apply at the next pre-market prepare." : "";
+      setStatus({ kind: "saved", message: `Saved. Applies from the next minute.${note}${kept}` });
     } catch (e) {
       if (e instanceof ConflictError) setStatus({ kind: "conflict", message: e.message });
       else if (e instanceof InvalidConfigError) {
