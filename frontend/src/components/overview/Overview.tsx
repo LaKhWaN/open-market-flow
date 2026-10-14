@@ -1,6 +1,9 @@
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
+import type { MarketSnapshot, Source } from "../../api/types";
 import { configNumber, useMethodology } from "../../hooks/useMethodology";
+import { useStockDetail } from "../../hooks/useStockDetail";
+import { findBoardRow, rowDetailMismatches } from "../../lib/consistency";
 import { useStream } from "../../stream/StreamContext";
 import { Board } from "../board/Board";
 import { StockDetailDrawer } from "../detail/StockDetailDrawer";
@@ -11,6 +14,25 @@ import { MarketDotMap } from "../market/MarketDotMap";
 import { SectorFlowPanel } from "../market/SectorFlowPanel";
 
 const DEFAULT_HIGHLIGHT_TOP_N = 10;
+
+/** Development-only: warns once per symbol and minute when board and detail disagree. Renders nothing. */
+function DriftWarning({ symbol, snapshot, source }: { symbol: string; snapshot: MarketSnapshot; source: Source }) {
+  const { data } = useStockDetail(symbol, source, snapshot.as_of);
+  const warned = useRef(new Set<string>());
+  useEffect(() => {
+    if (!data || data.as_of !== snapshot.as_of) return;
+    const hit = findBoardRow(snapshot, symbol);
+    if (!hit) return;
+    const key = `${symbol}@${snapshot.as_of}`;
+    if (warned.current.has(key)) return;
+    const mismatches = rowDetailMismatches(hit.row, hit.side, data);
+    if (mismatches.length > 0) {
+      warned.current.add(key);
+      console.warn("[omf] board/detail mismatch", symbol, mismatches);
+    }
+  }, [data, snapshot, symbol]);
+  return null;
+}
 
 export function Overview() {
   const { snapshot, status, source, error } = useStream();
@@ -101,6 +123,7 @@ export function Overview() {
     <div>
       <div>{content}</div>
       {drawer}
+      {import.meta.env.DEV && stock && snapshot && <DriftWarning symbol={stock} snapshot={snapshot} source={source} />}
     </div>
   );
 }

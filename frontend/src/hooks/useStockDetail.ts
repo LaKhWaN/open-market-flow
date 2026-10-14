@@ -15,6 +15,17 @@ interface Completed {
   error: string | null;
 }
 
+// Identical requests made in the same moment (e.g. the drawer and the dev-only drift check) share one call.
+const inflight = new Map<string, Promise<StockDetail>>();
+
+function fetchShared(requestKey: string, symbol: string, source: Source): Promise<StockDetail> {
+  const existing = inflight.get(requestKey);
+  if (existing) return existing;
+  const request = api.stock(symbol, source).finally(() => inflight.delete(requestKey));
+  inflight.set(requestKey, request);
+  return request;
+}
+
 /**
  * Fetches /api/stocks/{symbol} for the current minute. `asOf` is the snapshot minute: every change
  * (forwards in live, backwards on a replay seek) triggers a refetch. While a refetch for the same
@@ -25,12 +36,14 @@ export function useStockDetail(symbol: string | null, source: Source, asOf: stri
 
   useEffect(() => {
     if (!symbol) return;
-    const controller = new AbortController();
+    let cancelled = false;
     const key = `${source}:${symbol}`;
-    api.stock(symbol, source, controller.signal).then(
-      (data) => setDone({ key, asOf, data, error: null }),
+    fetchShared(`${key}:${asOf ?? ""}`, symbol, source).then(
+      (data) => {
+        if (!cancelled) setDone({ key, asOf, data, error: null });
+      },
       (err: unknown) => {
-        if (controller.signal.aborted) return;
+        if (cancelled) return;
         const error =
           err instanceof ApiError && err.status === 404
             ? `No detail available for ${symbol} at this minute.`
@@ -38,7 +51,9 @@ export function useStockDetail(symbol: string | null, source: Source, asOf: stri
         setDone({ key, asOf, data: null, error });
       },
     );
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [symbol, source, asOf]);
 
   if (!symbol) return { data: null, error: null, loading: false };
