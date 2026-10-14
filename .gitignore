@@ -1,0 +1,37 @@
+# Runtime data: never commit market data, recordings, databases or secrets
+var/
+var-fake/
+recordings/
+*.parquet
+*.duckdb
+*.duckdb.wal
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local agent scratch
+.superpowers/
