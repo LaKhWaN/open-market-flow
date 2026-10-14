@@ -64,6 +64,16 @@ This downloads the instrument list (Upstox refreshes it daily around 06:00 IST),
 
 The live feed subscribes about 400 instruments (each F&O stock plus its current-month future) in `full` mode. Upstox allows up to 2000 instruments per connection in that mode, with 2 connections per user.
 
+## 5. Look at a day the app wasn't running for
+
+```bash
+docker compose run --rm backend omf backfill-day             # latest finished session
+docker compose run --rm backend omf backfill-day 2026-10-13  # a specific day
+docker compose restart backend
+```
+
+This rebuilds a finished session from Upstox's 1-minute history (about 430 requests, under a minute) and saves it as a normal recording. The newest one becomes the closing board on `/` and `/flow`, and every one is listed under **Replay**. Two differences from a live recording: there are no ticks, so `omf verify-recording` has nothing to check, and each minute's candle is Upstox's rather than built from ticks. The command never overwrites a live recording; pass `--force` to rebuild a day that was already backfilled.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | What to do |

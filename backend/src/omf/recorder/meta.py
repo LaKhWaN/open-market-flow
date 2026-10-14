@@ -43,6 +43,8 @@ class RecordingMeta(BaseModel):
     started_at: datetime
     backfilled_until: datetime | None = None
     record_ticks: bool = True
+    # "history": rebuilt after the fact from 1-minute candles by `omf backfill-day` (no ticks).
+    source: Literal["live", "history"] = "live"
     warnings: list[str] = Field(default_factory=list)
 
     def members(self) -> list[UniverseMember]:

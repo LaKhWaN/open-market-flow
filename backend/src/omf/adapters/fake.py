@@ -208,6 +208,19 @@ class FakeAdapter:
             out.append(self._candle(instrument_key, "1m", start, bar))
         return out
 
+    async def get_minute_history(self, instrument_key: str, day: date) -> list[Candle]:
+        stock, kind = self._resolve(instrument_key)
+        session = self.session_for(day)
+        if session is None:
+            return []
+        now = self._clock.now()
+        out: list[Candle] = []
+        for start, bar in zip(session.minute_starts(), self._path(stock, kind, day), strict=True):
+            if start + ONE_MINUTE > now:
+                break
+            out.append(self._candle(instrument_key, "1m", start, bar))
+        return out
+
     async def stream(self, instrument_keys: Sequence[str]) -> AsyncIterator[FeedEvent]:
         now = self._clock.now()
         yield ConnectionEvent(received_ts=now, state="connected", detail="fake feed")

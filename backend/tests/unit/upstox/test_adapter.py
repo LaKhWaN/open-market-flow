@@ -21,6 +21,7 @@ from omf.timeutil import at
 
 D = date(2026, 1, 5)
 NOW = at(D, time(8, 30))
+PREV = date(2026, 1, 2)  # the business day before D
 EQ = {
     "segment": "NSE_EQ",
     "name": "TEST ONE LTD",
@@ -122,3 +123,37 @@ async def test_intraday_history(tmp_path: Path) -> None:
     )
     (candle,) = await _adapter(tmp_path).get_intraday_history("NSE_EQ|TEST0001")
     assert candle.ts == at(D, time(9, 15)) and candle.interval == "1m"
+
+
+@respx.mock
+async def test_minute_history_for_a_past_day(tmp_path: Path) -> None:
+    path = "/v3/historical-candle/NSE_EQ%7CTEST0001/minutes/1/2026-01-02/2026-01-02"
+    respx.get(f"{API_BASE}{path}").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "data": {
+                    "candles": [
+                        ["2026-01-02T09:16:00+05:30", 1, 2, 0.5, 1.5, 10, 0],
+                        ["2026-01-02T09:15:00+05:30", 1, 2, 0.5, 1.5, 10, 0],
+                    ]
+                }
+            },
+        )
+    )
+    candles = await _adapter(tmp_path).get_minute_history("NSE_EQ|TEST0001", PREV)
+    assert [c.ts for c in candles] == [at(PREV, time(9, 15)), at(PREV, time(9, 16))]
+    assert all(c.interval == "1m" for c in candles)
+
+
+@respx.mock
+async def test_minute_history_for_today_uses_the_intraday_endpoint(tmp_path: Path) -> None:
+    # Upstox's historical-candle endpoint has no rows for the current day; intraday serves it.
+    today = NOW.date()
+    respx.get(f"{API_BASE}/v3/historical-candle/intraday/NSE_EQ%7CTEST0001/minutes/1").mock(
+        return_value=httpx.Response(
+            200, json={"data": {"candles": [[f"{today.isoformat()}T09:15:00+05:30", 1, 2, 0.5, 1.5, 10, 0]]}}
+        )
+    )
+    (candle,) = await _adapter(tmp_path).get_minute_history("NSE_EQ|TEST0001", today)
+    assert candle.ts == at(today, time(9, 15))

@@ -51,3 +51,10 @@ class MarketDataAdapter(Protocol):
     async def get_intraday_history(self, instrument_key: str) -> list[Candle]: ...
 
     def stream(self, instrument_keys: Sequence[str]) -> AsyncIterator[FeedEvent]: ...
+
+
+@runtime_checkable
+class MinuteHistory(Protocol):
+    """Optional: 1-minute candles for any recent trading day (used by `omf backfill-day`)."""
+
+    async def get_minute_history(self, instrument_key: str, day: date) -> list[Candle]: ...

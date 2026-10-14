@@ -98,6 +98,11 @@ def recompute_recording(day_dir: Path, *, until: datetime | None = None) -> list
 
 def verify_recording(day_dir: Path) -> VerifyResult:
     source = ReplaySource(day_dir)
+    if source.meta.source == "history":
+        raise RecomputeError(
+            f"{source.meta.session_date} was rebuilt from 1-minute history (omf backfill-day): "
+            "there are no recorded ticks to verify it against"
+        )
     first_eval = first_eval_minute(source.meta.session_window(), source.meta.backfilled_until)
     # A same-day restart keeps the earlier run's lines; only minutes from this run's first evaluation are rebuilt.
     recorded = [

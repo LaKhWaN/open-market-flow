@@ -13,7 +13,12 @@ from omf.adapters.base import AdapterError, AuthStatus, FeedEvent
 from omf.adapters.upstox.auth import TokenResolver
 from omf.adapters.upstox.client import UpstoxHttp
 from omf.adapters.upstox.feed import UpstoxFeed
-from omf.adapters.upstox.history import daily_candles_path, intraday_candles_path, parse_candles
+from omf.adapters.upstox.history import (
+    daily_candles_path,
+    intraday_candles_path,
+    minute_candles_path,
+    parse_candles,
+)
 from omf.adapters.upstox.instruments import NSE_INSTRUMENTS_URL, decode_instrument_file, parse_instruments
 from omf.adapters.upstox.ratelimit import limiter_for
 from omf.adapters.upstox.token_store import TokenStore
@@ -75,6 +80,16 @@ class UpstoxAdapter:
     async def get_intraday_history(self, instrument_key: str) -> list[Candle]:
         payload = await self._http.get_json(intraday_candles_path(instrument_key))
         return parse_candles(payload, instrument_key, "1m")
+
+    async def get_minute_history(self, instrument_key: str, day: date) -> list[Candle]:
+        # The historical-candle endpoint has no rows for the current day; the intraday one serves it.
+        path = (
+            intraday_candles_path(instrument_key)
+            if day == self._clock.now().date()
+            else minute_candles_path(instrument_key, day)
+        )
+        payload = await self._http.get_json(path)
+        return [c for c in parse_candles(payload, instrument_key, "1m") if c.ts.date() == day]
 
     async def stream(self, instrument_keys: Sequence[str]) -> AsyncIterator[FeedEvent]:
         async for event in self._feed.events(instrument_keys):

@@ -157,3 +157,15 @@ async def test_stream_on_weekend_reports_closed_and_ends() -> None:
     events = [event async for event in adapter.stream(["NSE_EQ|FAKEBANK"])]
     assert len(events) == 2
     assert isinstance(events[1], MarketStatusEvent) and events[1].segment_status["NSE_EQ"] == "closed"
+
+
+async def test_minute_history_for_a_past_day_is_the_full_session() -> None:
+    adapter, _ = adapter_at("20:00", date(2026, 1, 8))
+    key = (await adapter.get_instruments())[0].instrument_key
+    candles = await adapter.get_minute_history(key, D)
+    assert len(candles) == 375
+    assert candles[0].ts == ts("09:15", D) and candles[-1].ts == ts("15:29", D)
+    assert await adapter.get_minute_history(key, date(2026, 1, 10)) == []  # Saturday
+    # today, mid-session: only finished minutes, same as intraday history
+    live, _ = adapter_at("10:00", D)
+    assert await live.get_minute_history(key, D) == await live.get_intraday_history(key)

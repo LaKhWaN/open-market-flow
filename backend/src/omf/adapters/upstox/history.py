@@ -24,6 +24,11 @@ def intraday_candles_path(instrument_key: str) -> str:
     return f"/v3/historical-candle/intraday/{_key(instrument_key)}/minutes/1"
 
 
+def minute_candles_path(instrument_key: str, day: date) -> str:
+    """1-minute candles for one past (or the current) trading day."""
+    return f"/v3/historical-candle/{_key(instrument_key)}/minutes/1/{day.isoformat()}/{day.isoformat()}"
+
+
 def _parse_ts(raw: Any) -> datetime:
     return ensure_ist(datetime.fromisoformat(str(raw)))
 

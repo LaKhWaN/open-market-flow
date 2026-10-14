@@ -128,6 +128,41 @@ def prepare(
         typer.echo(f"WARNING: {warning}", err=True)
 
 
+@app.command("backfill-day")
+def backfill_day_command(
+    session_date: Annotated[
+        str | None,
+        typer.Argument(help="Session to rebuild, YYYY-MM-DD (default: the latest finished session)."),
+    ] = None,
+    config_dir: ConfigDirOption = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Rebuild a day that was already backfilled.")
+    ] = False,
+) -> None:
+    """Rebuild a finished session from the broker's 1-minute history so it can be viewed and replayed."""
+    from omf.runtime.backfill_day import BackfillDayError, run_backfill_day
+
+    try:
+        d = date.fromisoformat(session_date) if session_date else None
+    except ValueError:
+        raise typer.BadParameter("use YYYY-MM-DD") from None
+    try:
+        env = load_env()
+        for warning in env_warnings(env):
+            typer.echo(f"WARNING: {warning}", err=True)
+        cfg = load_config(config_dir, env)
+        result = asyncio.run(run_backfill_day(cfg, env, d, force=force))
+    except (ConfigError, BackfillDayError, NotATradingDayError, AdapterError) as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(
+        f"Backfilled {result.day_dir.name}: {result.minutes} minutes, {result.stocks} stocks -> {result.day_dir}"
+    )
+    for warning in result.warnings:
+        typer.echo(f"WARNING: {warning}", err=True)
+    typer.echo("Restart the app (docker compose restart backend) to show it as the closing board.")
+
+
 @app.command("verify-recording")
 def verify_recording_command(
     session_date: Annotated[str, typer.Argument(help="Recorded date, YYYY-MM-DD.")],
