@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from omf.api.deps import AppServices, get_services
 from omf.api.schemas import AuthStatusOut, ErrorOut, Source, StatusOut, UniverseOut
-from omf.engine.types import MarketSnapshot, StockDetail
+from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.runtime.engine_host import EngineError
 from omf.runtime.freshness import compute_freshness
 from omf.runtime.replay_session import ReplaySession
@@ -110,6 +110,21 @@ async def stock_detail(
     if interval == "5m":
         detail = detail.model_copy(update={"candles_1m": []})
     return detail
+
+
+@router.get("/flow", response_model=FlowSnapshot, responses=NOT_FOUND)
+async def flow(
+    services: Services,
+    source: SourceQ = "live",
+    as_of: Annotated[datetime | None, Query()] = None,
+) -> FlowSnapshot:
+    """Every stock's per-minute % path, day range and volume pace, plus volume profiles for the board."""
+    try:
+        if source == "replay":
+            return await active_replay(services).flow(as_of)
+        return await services.live.flow(as_of)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from None
 
 
 @router.get("/universe", response_model=list[UniverseOut])

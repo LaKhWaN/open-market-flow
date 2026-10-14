@@ -424,6 +424,232 @@
         "title": "FieldSpecOut",
         "type": "object"
       },
+      "FlowProfileBin": {
+        "properties": {
+          "down_volume": {
+            "title": "Down Volume",
+            "type": "integer"
+          },
+          "price_high": {
+            "title": "Price High",
+            "type": "number"
+          },
+          "price_low": {
+            "title": "Price Low",
+            "type": "number"
+          },
+          "up_volume": {
+            "title": "Up Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_low",
+          "price_high",
+          "up_volume",
+          "down_volume"
+        ],
+        "title": "FlowProfileBin",
+        "type": "object"
+      },
+      "FlowSnapshot": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "live",
+              "replay"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "profiles": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/FlowProfileBin"
+              },
+              "type": "array"
+            },
+            "title": "Profiles",
+            "type": "object"
+          },
+          "session_open": {
+            "format": "date-time",
+            "title": "Session Open",
+            "type": "string"
+          },
+          "stocks": {
+            "items": {
+              "$ref": "#/components/schemas/FlowStock"
+            },
+            "title": "Stocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "mode",
+          "session_open",
+          "minutes",
+          "stocks",
+          "profiles"
+        ],
+        "title": "FlowSnapshot",
+        "type": "object"
+      },
+      "FlowStock": {
+        "description": "One stock's intraday trail for the flow board.",
+        "properties": {
+          "banned": {
+            "title": "Banned",
+            "type": "boolean"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bullish",
+                  "bearish",
+                  "choppy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "pct_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Change"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "signed_strength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Strength"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "vol_pace": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol Pace"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "symbol",
+          "sector",
+          "direction",
+          "signed_strength",
+          "banned",
+          "pct_change",
+          "path",
+          "open",
+          "high",
+          "low",
+          "last",
+          "volume",
+          "vol_pace"
+        ],
+        "title": "FlowStock",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2292,6 +2518,81 @@
         "summary": "Validate",
         "tags": [
           "config"
+        ]
+      }
+    },
+    "/api/flow": {
+      "get": {
+        "description": "Every stock's per-minute % path, day range and volume pace, plus volume profiles for the board.",
+        "operationId": "flow_api_flow_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "replay"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowSnapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flow",
+        "tags": [
+          "market"
         ]
       }
     },

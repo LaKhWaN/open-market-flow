@@ -18,8 +18,9 @@ from typing import Final, Literal
 
 from omf.config.loader import config_hash
 from omf.config.schema import ScoringConfig
+from omf.engine.flow import build_flow
 from omf.engine.snapshot import EngineInput, build_snapshot, build_stock_detail
-from omf.engine.types import MarketSnapshot, StockDetail
+from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.market_calendar.calendar import SessionWindow
 from omf.models import Candle, DayContext, UniverseMember
 from omf.timeutil import ONE_MINUTE
@@ -165,6 +166,23 @@ class EngineHost:
         detail = await loop.run_in_executor(self._executor, partial(self._run_detail, inp, prev_inp, symbol))
         self._remember(key, detail)
         return detail
+
+    def flow_at(self, snapshot: MarketSnapshot) -> FlowSnapshot:
+        """Flow-board trails at the snapshot's minute; profiles for its board stocks."""
+        return build_flow(
+            t=snapshot.as_of,
+            mode=snapshot.mode,
+            session_open=self._first_minute - ONE_MINUTE,
+            members=self._members,
+            contexts=self._contexts,
+            candles_1m=self._candles,
+            profile_symbols=[r.symbol for r in snapshot.bullish + snapshot.bearish],
+            directions={p.symbol: (p.direction, p.signed_strength) for p in snapshot.map},
+        )
+
+    async def aflow_at(self, snapshot: MarketSnapshot) -> FlowSnapshot:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(self._executor, partial(self.flow_at, snapshot))
 
     @staticmethod
     def _run_detail(inp: EngineInput, prev_inp: EngineInput | None, symbol: str) -> StockDetail:

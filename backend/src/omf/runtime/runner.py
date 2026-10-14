@@ -12,7 +12,7 @@ from omf.adapters.base import ConnectionEvent, FeedEvent, MarketStatusEvent
 from omf.candles.builder import CandleBuilder
 from omf.config.loader import config_hash
 from omf.config.schema import ScoringConfig
-from omf.engine.types import MarketSnapshot, StockDetail
+from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.market_calendar.calendar import SessionWindow
 from omf.market_calendar.clock import Clock
 from omf.models import Candle, Tick
@@ -170,6 +170,13 @@ class SessionRunner:
         await self.evaluate_due(until)
         if self._recorder is not None:
             self._recorder.flush()
+
+    async def flow(self, as_of: datetime | None = None) -> FlowSnapshot:
+        """Flow-board data at an evaluated minute (default: the latest)."""
+        snap = self.state.latest if as_of is None else self.state.snapshot_at(as_of)
+        if snap is None:
+            raise LookupError("no snapshot yet" if as_of is None else f"no snapshot at {as_of:%H:%M}")
+        return await self.host.aflow_at(snap)
 
     async def detail(self, symbol: str, as_of: datetime | None = None) -> StockDetail:
         """Stock detail at an evaluated minute (default: the latest), with that minute's config."""

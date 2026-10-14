@@ -21,7 +21,7 @@ from omf.candles.builder import CandleBuilder
 from omf.config.live import ScoringConfigStore
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.config.schema import ScoringConfig
-from omf.engine.types import MarketSnapshot, StockDetail
+from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.history.store import HistoryStore
 from omf.market_calendar.calendar import SessionWindow, TradingCalendar
 from omf.market_calendar.clock import Clock, WallClock
@@ -151,6 +151,16 @@ class LiveSession:
         closing = self.closing
         if closing is not None and (as_of is None or as_of == closing.snapshot.as_of):
             return await closing.host.adetail_at(closing.snapshot.as_of, symbol, closing.scoring)
+        raise LookupError("no snapshot for that minute")
+
+    async def flow(self, as_of: datetime | None = None) -> FlowSnapshot:
+        runner = self.runner
+        if runner is not None and runner.state.latest is not None:
+            if as_of is None or as_of in runner.state.snapshots:
+                return await runner.flow(as_of)
+        closing = self.closing
+        if closing is not None and (as_of is None or as_of == closing.snapshot.as_of):
+            return await closing.host.aflow_at(closing.snapshot)
         raise LookupError("no snapshot for that minute")
 
     def members(self) -> list[UniverseMember]:

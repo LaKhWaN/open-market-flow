@@ -107,6 +107,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flow
+         * @description Every stock's per-minute % path, day range and volume pace, plus volume profiles for the board.
+         */
+        get: operations["flow_api_flow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -421,6 +441,75 @@ export interface components {
             lt: number | null;
             /** Path */
             path: string;
+        };
+        /** FlowProfileBin */
+        FlowProfileBin: {
+            /** Down Volume */
+            down_volume: number;
+            /** Price High */
+            price_high: number;
+            /** Price Low */
+            price_low: number;
+            /** Up Volume */
+            up_volume: number;
+        };
+        /** FlowSnapshot */
+        FlowSnapshot: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "replay";
+            /** Profiles */
+            profiles: {
+                [key: string]: components["schemas"]["FlowProfileBin"][];
+            };
+            /**
+             * Session Open
+             * Format: date-time
+             */
+            session_open: string;
+            /** Stocks */
+            stocks: components["schemas"]["FlowStock"][];
+        };
+        /**
+         * FlowStock
+         * @description One stock's intraday trail for the flow board.
+         */
+        FlowStock: {
+            /** Banned */
+            banned: boolean;
+            /** Direction */
+            direction: ("bullish" | "bearish" | "choppy") | null;
+            /** High */
+            high: number | null;
+            /** Last */
+            last: number | null;
+            /** Low */
+            low: number | null;
+            /** Open */
+            open: number | null;
+            /** Path */
+            path: (number | null)[];
+            /** Pct Change */
+            pct_change: number | null;
+            /** Sector */
+            sector: string;
+            /** Signed Strength */
+            signed_strength: number | null;
+            /** Symbol */
+            symbol: string;
+            /** Vol Pace */
+            vol_pace: number | null;
+            /** Volume */
+            volume: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1176,6 +1265,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoringValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flow_api_flow_get: {
+        parameters: {
+            query?: {
+                source?: "live" | "replay";
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowSnapshot"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
