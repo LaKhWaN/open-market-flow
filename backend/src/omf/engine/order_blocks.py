@@ -88,6 +88,36 @@ def _bearish(
     return _make(symbol, "bearish", ob_c, cs[j], broken, _zone(ob_c, mode), disp)
 
 
+def _apply_states(block: OrderBlock, cs: Sequence[Candle]) -> OrderBlock:
+    """Evaluate tested/invalid on finished candles strictly after the BOS candle."""
+    tested_at: datetime | None = None
+    invalidated_at: datetime | None = None
+    for c in cs:
+        if c.ts <= block.bos_ts:
+            continue
+        end = c.ts + FIVE_MIN
+        if block.direction == "bullish":
+            touched, broke = c.low <= block.zone_high, c.close < block.zone_low
+        else:
+            touched, broke = c.high >= block.zone_low, c.close > block.zone_high
+        if touched and tested_at is None:
+            tested_at = end
+        if broke:
+            invalidated_at = end
+            tested_at = tested_at or end
+            break
+    state = "invalid" if invalidated_at else "tested" if tested_at else "untested"
+    return block.model_copy(update={"state": state, "tested_at": tested_at, "invalidated_at": invalidated_at})
+
+
+def select_active_zone(blocks: Sequence[OrderBlock], direction: Side | None) -> OrderBlock | None:
+    """Most recent non-invalid block in the board direction (contracts §9 rule 9)."""
+    if direction is None:
+        return None
+    live = [b for b in blocks if b.direction == direction and b.state != "invalid"]
+    return max(live, key=lambda b: (b.formed_at, b.candle_ts)) if live else None
+
+
 def detect_order_blocks(
     symbol: str,
     candles_5m: Sequence[Candle],
@@ -114,4 +144,4 @@ def detect_order_blocks(
             found = _bearish(symbol, cs, index_of[sl.ts], j, sl.price, zone_mode, avg_range_lookback)
             if found is not None and found.id not in blocks:
                 blocks[found.id] = found
-    return sorted(blocks.values(), key=lambda b: (b.formed_at, b.direction))
+    return sorted((_apply_states(b, cs) for b in blocks.values()), key=lambda b: (b.formed_at, b.direction))
