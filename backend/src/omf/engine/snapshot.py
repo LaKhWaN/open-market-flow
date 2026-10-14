@@ -11,6 +11,7 @@ from omf.candles.aggregate import aggregate_5m
 from omf.config.schema import ScoringConfig
 from omf.engine.board import RankCandidate, previous_ranks, rank_side
 from omf.engine.breadth import BreadthItem, compute_breadth
+from omf.engine.explain import explain_stock
 from omf.engine.levels import compute_reference_levels
 from omf.engine.liquidity import compute_liquidity
 from omf.engine.oi import classify_oi
@@ -30,9 +31,11 @@ from omf.engine.types import (
     Quality,
     ReferenceLevels,
     Side,
+    StockDetail,
     StrengthResult,
     SwingPoint,
     VwapInfo,
+    candle_out,
 )
 from omf.engine.vwap import compute_vwap
 from omf.models import Candle, DayContext, UniverseMember
@@ -273,3 +276,82 @@ def _build(inp: EngineInput) -> tuple[MarketSnapshot, _Context]:
 
 def build_snapshot(inp: EngineInput) -> MarketSnapshot:
     return _build(inp)[0]
+
+
+_EMPTY_LEVELS = ReferenceLevels(
+    invalidation=None, next1=None, next2=None, next_source="none", room_to_risk=None
+)
+_EMPTY_VWAP = VwapInfo(vwap=None, relation="unknown", distance_pct=None, distance_adr=None)
+
+
+def build_stock_detail(inp: EngineInput, symbol: str) -> StockDetail:
+    if not any(m.symbol == symbol for m in inp.universe):
+        raise KeyError(symbol)
+    snapshot, context = _build(inp)
+    b = context.bases[symbol]
+    side: Side | None = None
+    rank: int | None = None
+    for s in SIDES:
+        rows = snapshot.bullish if s == "bullish" else snapshot.bearish
+        row = next((r for r in rows if r.symbol == symbol), None)
+        if row is not None:
+            side, rank = s, row.rank
+    ctx = b.ctx
+    common = {
+        "as_of": inp.t,
+        "symbol": symbol,
+        "name": b.member.name,
+        "sector": b.member.sector,
+        "pct_change": b.pct_change,
+        "adr": b.adr,
+        "prev_day_high": ctx.prev_high if ctx else None,
+        "prev_day_low": ctx.prev_low if ctx else None,
+        "board": side,
+        "board_rank": rank,
+    }
+    if not b.eq or b.strength is None:
+        return StockDetail(
+            **common,
+            candles_1m=[],
+            candles_5m=[],
+            strength=None,
+            vwap=_EMPTY_VWAP,
+            vwap_series=[],
+            swings=[],
+            order_blocks=[],
+            active_zone_id=None,
+            liquidity=[],
+            levels=_EMPTY_LEVELS,
+            oi=None,
+            quality=None,
+            why=["No finished 1-minute candles yet for this stock."],
+        )
+    zone_dir: Side | None = side
+    if zone_dir is None and b.strength.direction != "choppy":
+        zone_dir = b.strength.direction
+    a = _analyze(inp, b, zone_dir)
+    return StockDetail(
+        **common,
+        candles_1m=[candle_out(c) for c in b.eq],
+        candles_5m=[candle_out(c) for c in a.candles_5m],
+        strength=b.strength,
+        vwap=a.vwap,
+        vwap_series=a.vwap_series,
+        swings=a.swings,
+        order_blocks=a.order_blocks,
+        active_zone_id=a.active_zone.id if a.active_zone else None,
+        liquidity=a.liquidity,
+        levels=a.levels,
+        oi=a.oi,
+        quality=_quality(b, side, a, context) if side is not None else None,
+        why=explain_stock(
+            strength=b.strength,
+            adr=b.adr,
+            k=inp.config.strength.k,
+            direction=zone_dir,
+            active_zone=a.active_zone,
+            levels=a.levels,
+            vwap=a.vwap,
+            oi=a.oi,
+        ),
+    )
