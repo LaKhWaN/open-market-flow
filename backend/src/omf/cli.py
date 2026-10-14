@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import date
+from datetime import date as date_type
 from pathlib import Path
 from typing import Annotated
 
@@ -13,6 +14,8 @@ from omf.config.loader import ConfigError, load_config, load_env
 from omf.market_calendar.calendar import TradingCalendar
 from omf.methodology.generate import render_methodology
 from omf.prepare import NotATradingDayError, run_prepare
+from omf.recorder.layout import RecordingPaths
+from omf.runtime.recompute import RecomputeError, verify_recording
 from omf.timeutil import now_ist
 
 app = typer.Typer(no_args_is_help=True, help="Open Market Flow command-line tools.")
@@ -119,3 +122,38 @@ def prepare(
     )
     for warning in prepared.warnings:
         typer.echo(f"WARNING: {warning}", err=True)
+
+
+@app.command("verify-recording")
+def verify_recording_command(
+    session_date: Annotated[str, typer.Argument(help="Recorded date, YYYY-MM-DD.")],
+    config_dir: ConfigDirOption = None,
+    recordings_dir: Annotated[
+        Path | None, typer.Option("--recordings-dir", help="Override paths.recordings_dir from app.yaml.")
+    ] = None,
+) -> None:
+    """Rebuild a recorded session from its ticks and check every snapshot is byte-identical."""
+    try:
+        d = date_type.fromisoformat(session_date)
+    except ValueError as exc:
+        raise typer.BadParameter("use YYYY-MM-DD") from exc
+    if recordings_dir is None:
+        cfg = load_config(config_dir)
+        recordings_dir = cfg.resolve_path(cfg.app.paths.recordings_dir)
+    day_dir = RecordingPaths.for_date(recordings_dir, d).day_dir
+    if not day_dir.is_dir():
+        typer.echo(f"No recording for {d.isoformat()} in {recordings_dir}", err=True)
+        raise typer.Exit(code=1)
+    try:
+        result = verify_recording(day_dir)
+    except RecomputeError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if result.ok:
+        typer.echo(f"OK: {result.recorded} minutes identical")
+        return
+    where = f"{result.first_mismatch:%H:%M}" if result.first_mismatch else "end of session"
+    typer.echo(
+        f"MISMATCH at {where} (recorded {result.recorded} minutes, recomputed {result.recomputed})", err=True
+    )
+    raise typer.Exit(code=1)

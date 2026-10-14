@@ -123,17 +123,11 @@ class MemoryRecorder:
         self.snapshots.append(snapshot_json)
 
 
-def write_recording(
-    recordings_dir: Path,
-    m: Market,
-    *,
-    backfilled_until: datetime | None = None,
-    snapshots: tuple[str, ...] = (),
-    ticks: tuple[Tick, ...] = (),
-    record_ticks: bool = True,
-) -> Path:
+def recording_meta(
+    m: Market, *, backfilled_until: datetime | None = None, record_ticks: bool = True
+) -> RecordingMeta:
     scoring = ScoringConfig()
-    meta = RecordingMeta(
+    return RecordingMeta(
         session_date=m.session.session_date,
         session_open=m.session.open,
         session_close=m.session.close,
@@ -150,7 +144,20 @@ def write_recording(
         backfilled_until=backfilled_until,
         record_ticks=record_ticks,
     )
-    writer = RecordingWriter(recordings_dir, meta)
+
+
+def write_recording(
+    recordings_dir: Path,
+    m: Market,
+    *,
+    backfilled_until: datetime | None = None,
+    snapshots: tuple[str, ...] = (),
+    ticks: tuple[Tick, ...] = (),
+    record_ticks: bool = True,
+) -> Path:
+    writer = RecordingWriter(
+        recordings_dir, recording_meta(m, backfilled_until=backfilled_until, record_ticks=record_ticks)
+    )
     writer.write_candles(m.candles)
     if ticks:
         writer.write_ticks(ticks)
