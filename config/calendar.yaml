@@ -1,0 +1,9 @@
+# NSE trading calendar: authoritative for holidays and session times.
+# Fill or refresh a year (from the repo root):
+#   uv run --project backend python scripts/sync_calendar.py --year 2026
+# Do not hand-type holiday dates; cross-check against NSE's official holiday circular.
+timezone: Asia/Kolkata
+default_session:
+  open: "09:15"
+  close: "15:30"
+years: {}

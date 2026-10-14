@@ -1,0 +1,30 @@
+# Open Market Flow application settings.
+# Times MUST be quoted ("09:15"): unquoted values like 10:30 are read by YAML as numbers.
+server:
+  host: 127.0.0.1
+  port: 8000
+  lan_access: false          # true requires OMF_LAN_PASSWORD in .env
+session:
+  timezone: Asia/Kolkata
+  open: "09:15"              # must equal calendar.yaml default_session.open
+  close: "15:30"             # must equal calendar.yaml default_session.close
+  pre_open_start: "09:00"
+  engine_delay_seconds: 2
+freshness:
+  stale_after_seconds: 15
+broker:
+  name: upstox               # upstox | fake  (env OMF_BROKER overrides)
+paths:                       # relative paths resolve against this config directory
+  data_dir: ../var
+  recordings_dir: ../var/recordings
+  db_path: ../var/omf.duckdb
+recording:
+  enabled: true
+  ticks: true
+  flush_interval_seconds: 60
+ban_list:
+  enabled: true
+  url: https://nsearchives.nseindia.com/content/fo/fo_secban.csv   # verify before relying on it
+history:
+  fetch_concurrency: 5
+  max_requests_per_second: 20

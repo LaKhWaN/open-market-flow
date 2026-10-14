@@ -1,0 +1,43 @@
+# Open Market Flow scoring parameters. Every value is documented in docs/methodology.md
+# (regenerate with `uv run omf methodology --output ../docs/methodology.md` from backend/).
+version: 1
+adr:
+  window_calendar_days: 50
+  method: high_low          # high_low | close_open
+  min_sessions: 10          # fewer completed sessions -> adr = null, stock excluded
+  gap_threshold: 0.25       # |open/prev_close - 1| above this with no corporate_actions.csv entry -> warn + truncate window
+strength:
+  k: 2.0
+board:
+  size: 20
+  highlight_top_n: 10
+  exclude_banned: true
+breadth:
+  mixed_band: 0.10          # |up - down| / (up + down) below this -> "mixed"
+sectors:
+  leading_count: 3
+  lagging_count: 3
+swings:
+  n: 2
+order_blocks:
+  zone: full_range          # full_range | body
+  avg_range_lookback: 20
+liquidity:
+  equal_level_tolerance_adr: 0.1
+levels:
+  next_level_max_distance_adr: 3.0
+oi:
+  min_abs_change_pct: 2.0
+  rollover: on_expiry_day   # on_expiry_day | day_after_expiry
+quality:
+  weights:
+    strength: 0.30
+    market_alignment: 0.15
+    sector_alignment: 0.15
+    zone_proximity: 0.15
+    room_to_risk: 0.15
+    oi_confirmation: 0.10
+  sector_full_scale: 0.5    # |sector score| at/above this -> sector_alignment 1.0
+  zone_proximity_max_adr: 0.5
+  room_to_risk_floor: 0.5
+  room_to_risk_cap: 2.0
