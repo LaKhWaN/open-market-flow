@@ -1,9 +1,12 @@
+import { createContext, useContext } from "react";
 import type { Direction } from "./types";
 
-export const C = {
+export const LIGHT = {
   paper: "#f2f5f0",
   card: "#fbfcfa",
   ink: "#17211c",
+  /** Text on an `ink` background. */
+  onInk: "#ffffff",
   muted: "#7b8a82",
   grid: "#dfe6e0",
   bull: "#1d8a4e",
@@ -16,12 +19,38 @@ export const C = {
   bearMid: "#efacb2",
   accent: "#3a6ee0",
   amber: "#d9a227",
-} as const;
+  shadow: "rgba(0,0,0,0.35)",
+};
 
-export const dirColor = (d: Direction) => (d === "bullish" ? C.bull : C.bear);
-export const dirLine = (d: Direction) => (d === "bullish" ? C.bullLine : C.bearLine);
-export const dirSoft = (d: Direction) => (d === "bullish" ? C.bullSoft : C.bearSoft);
-export const dirMid = (d: Direction) => (d === "bullish" ? C.bullMid : C.bearMid);
+export type Palette = typeof LIGHT;
+
+export const DARK: Palette = {
+  paper: "#0c1210",
+  card: "#131b18",
+  ink: "#e2ebe6",
+  onInk: "#0c1210",
+  muted: "#7d8d85",
+  grid: "#23302a",
+  bull: "#3ccf84",
+  bullLine: "#2fb06d",
+  bullSoft: "#11281d",
+  bullMid: "#1f5b3e",
+  bear: "#f2646f",
+  bearLine: "#e0505c",
+  bearSoft: "#2b1417",
+  bearMid: "#6f2b32",
+  accent: "#6b95ff",
+  amber: "#e3b341",
+  shadow: "rgba(0,0,0,0.7)",
+};
+
+export const PaletteContext = createContext<Palette>(LIGHT);
+export const usePalette = () => useContext(PaletteContext);
+
+export const dirColor = (C: Palette, d: Direction) => (d === "bullish" ? C.bull : C.bear);
+export const dirLine = (C: Palette, d: Direction) => (d === "bullish" ? C.bullLine : C.bearLine);
+export const dirSoft = (C: Palette, d: Direction) => (d === "bullish" ? C.bullSoft : C.bearSoft);
+export const dirMid = (C: Palette, d: Direction) => (d === "bullish" ? C.bullMid : C.bearMid);
 
 export const MONO = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
 export const DISPLAY = '"DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", sans-serif';

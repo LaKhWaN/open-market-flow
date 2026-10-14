@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardSlot } from "./layout";
 import { MiniChart, RangeBar, VolumeProfile } from "./MiniChart";
-import { C, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtQty, fmtSigned, initials, rankLabel } from "./theme";
+import { usePalette, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtQty, fmtSigned, initials, rankLabel } from "./theme";
 import type { FlowStock } from "./types";
 
 interface Props {
@@ -13,15 +13,16 @@ interface Props {
 }
 
 export function StockCard({ stock, slot, active, onOpen, onHover }: Props) {
-  const color = dirColor(stock.direction);
+  const C = usePalette();
+  const color = dirColor(C, stock.direction);
   const style: CSSProperties = {
     position: "absolute",
     left: slot.x,
     top: slot.y,
     width: slot.w,
     height: slot.h,
-    background: slot.size === "xl" ? `linear-gradient(180deg, ${dirSoft(stock.direction)} 0%, ${C.card} 70%)` : C.card,
-    border: `1px solid ${active ? color : dirMid(stock.direction)}`,
+    background: slot.size === "xl" ? `linear-gradient(180deg, ${dirSoft(C, stock.direction)} 0%, ${C.card} 70%)` : C.card,
+    border: `1px solid ${active ? color : dirMid(C, stock.direction)}`,
     boxShadow: active ? `0 0 0 2px ${color}33, 0 6px 18px -8px ${color}88` : "0 1px 0 rgba(0,0,0,0.03)",
     borderRadius: slot.size === "xl" ? 10 : 6,
     overflow: "hidden",
@@ -62,6 +63,7 @@ function RankTag({ rank, color }: { rank: number; color: string }) {
 }
 
 function Logo({ symbol, color, size }: { symbol: string; color: string; size: number }) {
+  const C = usePalette();
   return (
     <span
       style={{
@@ -70,7 +72,7 @@ function Logo({ symbol, color, size }: { symbol: string; color: string; size: nu
         flex: "none",
         borderRadius: size * 0.22,
         border: `1px solid ${color}55`,
-        background: "white",
+        background: C.card,
         color,
         display: "inline-flex",
         alignItems: "center",
@@ -96,15 +98,17 @@ export function Dots({ score, color }: { score: number; color: string }) {
 }
 
 function PriceTag({ price }: { price: number }) {
+  const C = usePalette();
   return (
-    <span style={{ background: C.ink, color: "white", fontSize: 9, padding: "1px 4px", borderRadius: 2, fontVariantNumeric: "tabular-nums" }}>
+    <span style={{ background: C.ink, color: C.onInk, fontSize: 9, padding: "1px 4px", borderRadius: 2, fontVariantNumeric: "tabular-nums" }}>
       {fmtPrice(price)}
     </span>
   );
 }
 
 function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
-  const color = dirColor(stock.direction);
+  const C = usePalette();
+  const color = dirColor(C, stock.direction);
   const inner = slot.w - 14;
   const big = slot.size === "l";
   const showBuildup = slot.size === "m" || big;
@@ -124,7 +128,7 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
       </div>
       {showBuildup && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 8, letterSpacing: 0.6 }}>
-          <span style={{ background: dirSoft(stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
+          <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
           {big && <Dots score={stock.score} color={color} />}
         </div>
       )}
@@ -146,6 +150,7 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
 }
 
 function Level({ label, value, color, size }: { label: string; value: string; color?: string; size: number }) {
+  const C = usePalette();
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 8, letterSpacing: 0.8, color: color ?? C.muted, fontWeight: 600 }}>{label}</div>
@@ -155,7 +160,8 @@ function Level({ label, value, color, size }: { label: string; value: string; co
 }
 
 function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
-  const color = dirColor(stock.direction);
+  const C = usePalette();
+  const color = dirColor(C, stock.direction);
   const top = stock.rank === 1;
   const leftW = 186;
   const chartW = slot.w - leftW - 20;
@@ -173,7 +179,7 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ background: color, color: "white", fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: 1.2, padding: "3px 10px", borderRadius: 3 }}>
+            <span style={{ background: color, color: C.onInk, fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: 1.2, padding: "3px 10px", borderRadius: 3 }}>
               {stock.direction.toUpperCase()}
             </span>
             <span
@@ -193,7 +199,7 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ fontSize: 8, display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ background: dirSoft(stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600, letterSpacing: 0.6 }}>{stock.buildup}</span>
+            <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600, letterSpacing: 0.6 }}>{stock.buildup}</span>
             <span style={{ color: C.muted }}>{`OI ${fmtPct(stock.oiPct)} · Δ ${fmtQty(stock.oiDelta)}`}</span>
           </div>
           <MiniChart stock={stock} width={chartW} height={chartH} fontSize={8} />
@@ -212,12 +218,13 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
 
 /** Where the price sits between S2 and R2, with the zone marked. */
 function PositionBar({ stock }: { stock: FlowStock }) {
+  const C = usePalette();
   const span = stock.r2 - stock.s2 || 1;
   const at = (p: number) => `${Math.min(100, Math.max(0, ((p - stock.s2) / span) * 100))}%`;
-  const color = dirColor(stock.direction);
+  const color = dirColor(C, stock.direction);
   return (
     <div style={{ position: "relative", height: 6, marginTop: 4 }} aria-hidden="true">
-      <div style={{ position: "absolute", inset: "2px 0", background: `linear-gradient(90deg, ${C.amber} 0%, ${C.grid} 35%, ${dirMid(stock.direction)} 100%)`, borderRadius: 2 }} />
+      <div style={{ position: "absolute", inset: "2px 0", background: `linear-gradient(90deg, ${C.amber} 0%, ${C.grid} 35%, ${dirMid(C, stock.direction)} 100%)`, borderRadius: 2 }} />
       <div style={{ position: "absolute", left: at(stock.zone[0]), right: `calc(100% - ${at(stock.zone[1])})`, top: 0, bottom: 0, background: color, opacity: 0.35 }} />
       <div style={{ position: "absolute", left: at(stock.price), top: -1, width: 2, height: 8, background: C.ink }} />
     </div>

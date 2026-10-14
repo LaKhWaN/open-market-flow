@@ -3,7 +3,7 @@ import { cardSlots, collectorRowY, DESIGN, type CardSlot } from "./layout";
 import "./flow.css";
 import { flowSeconds, phase, useReducedMotion } from "./motion";
 import { StockCard } from "./StockCard";
-import { C, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
+import { usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
 import type { FlowMarket, FlowStock, SectorFlow } from "./types";
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
 const TOP_N = 20;
 
 export function FlowBoard({ market, hovered, onHover, onOpen }: Props) {
+  const C = usePalette();
   const bullSlots = useMemo(() => cardSlots(DESIGN.bullTop), []);
   const bearSlots = useMemo(() => cardSlots(DESIGN.bearTop), []);
   const n = market.stocks.length;
@@ -78,6 +79,7 @@ function pctDomain(market: FlowMarket) {
 }
 
 const HeaderStrip = memo(function HeaderStrip({ market }: { market: FlowMarket }) {
+  const C = usePalette();
   const x0 = 160;
   const x1 = DESIGN.collectorX - 30;
   const axisY = 96;
@@ -117,7 +119,7 @@ const HeaderStrip = memo(function HeaderStrip({ market }: { market: FlowMarket }
         </g>
       ))}
       {marks.map(({ s, cx, cy, from }) => {
-        const col = dirLine(s.direction);
+        const col = dirLine(C, s.direction);
         return (
           <g key={s.symbol}>
             <line x1={from} x2={cx} y1={cy} y2={cy} stroke={col} strokeWidth={0.6} opacity={0.45} />
@@ -131,6 +133,7 @@ const HeaderStrip = memo(function HeaderStrip({ market }: { market: FlowMarket }
 });
 
 const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
+  const C = usePalette();
   const [lo, hi] = pctDomain(market);
   const top = DESIGN.bullTop;
   const bottom = DESIGN.bearTop + DESIGN.blockH;
@@ -163,16 +166,16 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
         const ey = y(s.pct);
         const tail = `M${endX},${ey.toFixed(1)}C${endX + 26},${ey.toFixed(1)} ${DESIGN.collectorX - 22},${ry.toFixed(1)} ${DESIGN.collectorX},${ry.toFixed(1)}`;
         const lead = leaders.has(s.symbol);
-        const col = dirLine(s.direction);
+        const col = dirLine(C, s.direction);
         return (
           <g key={s.symbol}>
-            <path d={d} fill="none" stroke={lead ? dirColor(s.direction) : col} strokeWidth={lead ? 1.2 : 0.7} opacity={lead ? 0.95 : 0.32} />
+            <path d={d} fill="none" stroke={lead ? dirColor(C, s.direction) : col} strokeWidth={lead ? 1.2 : 0.7} opacity={lead ? 0.95 : 0.32} />
             <path d={tail} fill="none" stroke={col} strokeWidth={0.5} opacity={0.3} />
-            <FlowDash d={tail} color={dirColor(s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.relVolume)} index={i} />
+            <FlowDash d={tail} color={dirColor(C, s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.relVolume)} index={i} />
             {lead && (
               <>
-                <circle cx={endX} cy={ey} r={2.5} fill={dirColor(s.direction)} />
-                <circle className="omf-flow-pulse" cx={endX} cy={ey} r={2.5} fill="none" stroke={dirColor(s.direction)} strokeWidth={1} />
+                <circle cx={endX} cy={ey} r={2.5} fill={dirColor(C, s.direction)} />
+                <circle className="omf-flow-pulse" cx={endX} cy={ey} r={2.5} fill="none" stroke={dirColor(C, s.direction)} strokeWidth={1} />
               </>
             )}
           </g>
@@ -183,6 +186,7 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
 });
 
 function Collector({ market, hovered }: { market: FlowMarket; hovered: string | null }) {
+  const C = usePalette();
   const n = market.stocks.length;
   const rh = DESIGN.rowH(n);
   const x0 = DESIGN.collectorX;
@@ -217,7 +221,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
             y={y - rh * 0.36}
             width={len}
             height={Math.max(rh * 0.72, 1.2)}
-            fill={hot ? C.accent : dirLine(s.direction)}
+            fill={hot ? C.accent : dirLine(C, s.direction)}
             opacity={hot ? 1 : i < TOP_N || i >= n - TOP_N ? 0.85 : 0.4}
           />
         );
@@ -243,6 +247,7 @@ function Connectors({
   n: number;
   hovered: string | null;
 }) {
+  const C = usePalette();
   const x0 = DESIGN.collectorX + DESIGN.collectorW + 4;
   const reduced = useReducedMotion();
   return (
@@ -251,7 +256,7 @@ function Connectors({
         const tx = slot.x;
         const ty = slot.y + slot.h / 2;
         const hot = hovered === stock.symbol;
-        const color = dirColor(stock.direction);
+        const color = dirColor(C, stock.direction);
         if (slot.size === "xl") {
           // Top-three cards: short band from the profile card into the detail card.
           return (
@@ -277,7 +282,7 @@ function Connectors({
             <path
               d={d}
               fill="none"
-              stroke={hot ? color : dirLine(stock.direction)}
+              stroke={hot ? color : dirLine(C, stock.direction)}
               strokeWidth={hot ? 1.8 : 0.8}
               opacity={hot ? 1 : 0.45}
             />
@@ -296,6 +301,7 @@ function Connectors({
 }
 
 function SectorPanel({ sectors }: { sectors: SectorFlow[] }) {
+  const C = usePalette();
   return (
     <div style={{ position: "absolute", left: DESIGN.sectorsX, top: DESIGN.bullTop, width: DESIGN.sectorsW, height: DESIGN.bearTop + DESIGN.blockH - DESIGN.bullTop, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       {sectors.map((s) => (
@@ -316,6 +322,7 @@ function SectorPanel({ sectors }: { sectors: SectorFlow[] }) {
 }
 
 function Counts({ market }: { market: FlowMarket }) {
+  const C = usePalette();
   return (
     <div style={{ position: "absolute", left: DESIGN.collectorX + 10, top: 18, textAlign: "right", width: DESIGN.collectorW - 10 }}>
       <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted }}>▲ BULLISH</div>

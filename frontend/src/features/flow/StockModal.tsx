@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { MiniChart } from "./MiniChart";
 import { Dots } from "./StockCard";
-import { C, DISPLAY, dirColor, fmtPct, fmtPrice, fmtQty, fmtSigned, initials } from "./theme";
+import { usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtQty, fmtSigned, initials } from "./theme";
 import type { FlowStock } from "./types";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function StockModal({ stock, sideCount, onClose }: Props) {
+  const C = usePalette();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -21,7 +22,7 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const color = dirColor(stock.direction);
+  const color = dirColor(C, stock.direction);
   const vwapNow = stock.vwap[stock.vwap.length - 1];
   const rows: [string, string, string, string][] = [
     ["RANK", `p${stock.percentile.toFixed(1)} · #${stock.rank}/${sideCount}`, "SCORE", String(stock.score)],
@@ -35,7 +36,7 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
     <div
       role="presentation"
       onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(242,245,240,0.72)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 }}
+      style={{ position: "fixed", inset: 0, background: `color-mix(in srgb, ${C.paper} 72%, transparent)`, backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 }}
     >
       <div
         ref={ref}
@@ -48,11 +49,11 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
           width: "min(760px, 100%)",
           maxHeight: "100%",
           overflow: "auto",
-          background: "white",
+          background: C.card,
           color: C.ink,
           borderRadius: 10,
           borderTop: `3px solid ${color}`,
-          boxShadow: "0 24px 60px -20px rgba(0,0,0,0.35)",
+          boxShadow: `0 24px 60px -20px ${C.shadow}`,
           padding: 20,
           outline: "none",
         }}
