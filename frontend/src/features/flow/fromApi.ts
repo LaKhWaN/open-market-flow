@@ -28,6 +28,8 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
     (a, b) => signed(b.symbol) - signed(a.symbol) || (b.pct_change ?? 0) - (a.pct_change ?? 0) || a.symbol.localeCompare(b.symbol),
   );
   const n = ordered.length;
+  // On the first evaluated minute every row is "new"; only flag entries once there is a minute to compare with.
+  const hasPrevious = [...snap.bullish, ...snap.bearish].some((r) => r.rank_change !== null);
 
   const stocks: FlowStock[] = ordered.map((f, i) => {
     const point = mapBySymbol.get(f.symbol);
@@ -67,7 +69,7 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
       zones: [],
       liquidity: [],
       rankChange: row?.rank_change ?? null,
-      newInTop: row?.new_in_top ?? false,
+      newInTop: hasPrevious && (row?.new_in_top ?? false),
       profile: (flow.profiles[f.symbol] ?? []).map((b) => ({ price: (b.price_low + b.price_high) / 2, up: b.up_volume, down: b.down_volume })),
       why: [],
     };

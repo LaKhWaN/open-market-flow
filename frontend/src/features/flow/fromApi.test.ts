@@ -151,3 +151,11 @@ describe("zones, liquidity, rank change and choppy", () => {
     expect(m.choppy.every((s) => s.score === 0 && s.direction === "neutral")).toBe(true);
   });
 });
+
+describe("new-in-top on the first minute", () => {
+  it("does not flash every card when there is no previous minute to compare with", () => {
+    const rows = snapshotFixture.bullish.map((r) => ({ ...r, rank_change: null, new_in_top: true }));
+    const m = toFlowMarket({ ...snapshotFixture, bullish: rows, bearish: [] }, FLOW);
+    expect(m.bullish.every((s) => !s.newInTop)).toBe(true);
+  });
+});

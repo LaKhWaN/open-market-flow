@@ -13,12 +13,13 @@ import { StreamProvider } from "./stream/StreamContext";
 import type { StreamOptions } from "./stream/useSnapshotStream";
 
 export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const source: Source = pathname.startsWith("/replay") ? "replay" : "live";
   // The flow board is full-bleed: it brings its own header, so no app shell.
   if (pathname === "/flow") {
+    const flowSource: Source = new URLSearchParams(search).get("source") === "replay" ? "replay" : "live";
     return (
-      <StreamProvider key="flow" source="live" options={streamOptions}>
+      <StreamProvider key={`flow-${flowSource}`} source={flowSource} options={streamOptions}>
         <FlowPage />
       </StreamProvider>
     );

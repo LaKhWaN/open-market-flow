@@ -32,6 +32,13 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Replay" })).toBeInTheDocument();
   });
 
+  it("runs the flow board on the replay stream with replay controls", async () => {
+    renderApp("/flow?source=replay");
+    expect(FakeEventSource.latest().url).toBe("/api/stream?source=replay");
+    expect(await screen.findByRole("region", { name: "Replay controls" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Live" })).toHaveAttribute("href", "/flow");
+  });
+
   it("renders the settings route", () => {
     renderApp("/settings");
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();

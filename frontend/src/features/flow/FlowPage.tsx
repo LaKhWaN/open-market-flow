@@ -2,6 +2,8 @@ import { type FormEvent, type ReactNode, useCallback, useLayoutEffect, useMemo, 
 import { Link, useSearchParams } from "react-router";
 import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
 import { themeLabel, useTheme } from "../../lib/theme";
+import { ReplayControls } from "../../components/replay/ReplayControls";
+import { useReplayControl } from "../../hooks/useReplayControl";
 import { useStream } from "../../stream/StreamContext";
 import { FlowBoard } from "./FlowBoard";
 import { withDetail } from "./fromApi";
@@ -50,7 +52,7 @@ function LiveFlow() {
     empty =
       source === "live"
         ? "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed."
-        : "No replay running. Start one from the Replay page.";
+        : "No replay running. Pick a recorded session above and press Start.";
   }
   return (
     <FlowShell
@@ -58,6 +60,8 @@ function LiveFlow() {
       empty={empty}
       error={error ?? streamError}
       badge={{ text, tone }}
+      sourceLinks={source}
+      panel={source === "replay" ? <ReplayPanel /> : undefined}
       modal={(stock, sideCount, close, nav) => (
         <LiveModal stock={stock} sideCount={sideCount} onClose={close} nav={nav} source={source} asOf={snapshot?.as_of ?? null} sessionOpen={sessionOpen} />
       )}
@@ -89,6 +93,25 @@ export function LiveModal({
   return <StockModal stock={full} sideCount={sideCount} onClose={onClose} loading={loading} why={full.why} nav={nav} />;
 }
 
+/** Replay session picker and transport (play/pause/step/seek/speed) above the flow board. */
+function ReplayPanel() {
+  const { sessions, replay, busy, error, onStart, onControl } = useReplayControl();
+  return (
+    <div style={{ padding: "10px 16px 0" }}>
+      {error && (
+        <p role="alert" style={{ fontSize: 12, margin: "0 0 8px" }}>
+          {error}
+        </p>
+      )}
+      {sessions === null ? (
+        <p style={{ fontSize: 12 }}>Loading recorded sessions…</p>
+      ) : (
+        <ReplayControls sessions={sessions} state={replay} busy={busy} onStart={onStart} onControl={onControl} />
+      )}
+    </div>
+  );
+}
+
 type Tone = "bull" | "amber" | "muted";
 type SheetNav = { position: number; total: number; onPrev: (() => void) | null; onNext: (() => void) | null };
 type ButtonStyle = Record<string, string | number>;
@@ -100,12 +123,18 @@ function FlowShell({
   badge,
   actions,
   modal,
+  panel,
+  sourceLinks,
 }: {
   market: FlowMarket | null;
   empty?: string;
   error?: string | null;
   badge: { text: string; tone: Tone };
   actions?: (btn: ButtonStyle) => ReactNode;
+  /** Shown between the header and the board (replay controls). */
+  panel?: ReactNode;
+  /** Live/Replay switch for the real-data board. */
+  sourceLinks?: "live" | "replay";
   modal: (stock: FlowStock, sideCount: number, close: () => void, nav?: SheetNav) => ReactNode;
 }) {
   const narrow = useNarrow();
@@ -172,6 +201,20 @@ function FlowShell({
           >
             {badge.text}
           </span>
+          {sourceLinks && (
+            <nav aria-label="Data source" style={{ display: "flex", gap: 8 }}>
+              {(["live", "replay"] as const).map((s) => (
+                <Link
+                  key={s}
+                  to={s === "live" ? "/flow" : "/flow?source=replay"}
+                  aria-current={sourceLinks === s ? "page" : undefined}
+                  style={{ color: sourceLinks === s ? C.ink : C.muted, fontWeight: sourceLinks === s ? 700 : 400, textDecoration: "none" }}
+                >
+                  {s === "live" ? "Live" : "Replay"}
+                </Link>
+              ))}
+            </nav>
+          )}
           {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>}
           <span style={{ flex: 1 }} />
           {market && (
@@ -206,6 +249,7 @@ function FlowShell({
             </button>
           )}
         </header>
+        {panel}
         {error && (
           <p role="alert" style={{ margin: "8px 16px", padding: "6px 10px", border: `1px solid ${C.amber}`, color: C.ink, fontSize: 12, borderRadius: 4 }}>
             {`Could not load the board: ${error}`}
