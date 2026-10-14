@@ -1,14 +1,18 @@
 """Command-line entry point: `uv run omf --help`."""
 
+import asyncio
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from omf import __version__
-from omf.config.loader import ConfigError, load_config
+from omf.adapters.base import AdapterError
+from omf.config.loader import ConfigError, load_config, load_env
 from omf.market_calendar.calendar import TradingCalendar
 from omf.methodology.generate import render_methodology
+from omf.prepare import NotATradingDayError, run_prepare
 from omf.timeutil import now_ist
 
 app = typer.Typer(no_args_is_help=True, help="Open Market Flow command-line tools.")
@@ -85,3 +89,33 @@ def methodology(
     else:
         output.write_text(text, encoding="utf-8")
         typer.echo(f"Wrote {output}")
+
+
+@app.command()
+def prepare(
+    config_dir: ConfigDirOption = None,
+    session_date: Annotated[
+        str | None, typer.Option("--date", help="Session date YYYY-MM-DD (default: today, IST).")
+    ] = None,
+    refresh_history: Annotated[
+        bool, typer.Option("--refresh-history", help="Re-download the whole daily-history window.")
+    ] = False,
+) -> None:
+    """Pre-market job: F&O universe, daily history, ADR and day context for one session."""
+    try:
+        d = date.fromisoformat(session_date) if session_date else now_ist().date()
+    except ValueError:
+        raise typer.BadParameter("--date must be YYYY-MM-DD") from None
+    try:
+        env = load_env()
+        cfg = load_config(config_dir, env)
+        prepared, path = asyncio.run(run_prepare(cfg, env, d, refresh_history=refresh_history))
+    except (ConfigError, NotATradingDayError, AdapterError) as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    no_adr = sum(1 for ctx in prepared.day_context.values() if ctx.adr is None)
+    typer.echo(
+        f"Prepared {d.isoformat()}: {len(prepared.universe)} stocks, {no_adr} without ADR, wrote {path}"
+    )
+    for warning in prepared.warnings:
+        typer.echo(f"WARNING: {warning}", err=True)

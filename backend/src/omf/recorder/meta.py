@@ -6,16 +6,21 @@ from __future__ import annotations
 import os
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from omf import __version__
 from omf.config.schema import ScoringConfig
 from omf.market_calendar.calendar import REGULAR, SessionWindow
 from omf.models import DayContext, UniverseMember
 from omf.recorder.layout import TMP_SUFFIX, RecordingError
 from omf.recorder.records import DayContextRecord, MemberRecord
 from omf.timeutil import ensure_ist
+
+if TYPE_CHECKING:
+    from omf.config.loader import LoadedConfig
+    from omf.prepare import PreparedDay
 
 
 class RecordingMeta(BaseModel):
@@ -57,6 +62,36 @@ class RecordingMeta(BaseModel):
 
     def scoring_config(self) -> ScoringConfig:
         return ScoringConfig.model_validate(self.scoring)
+
+    @classmethod
+    def from_prepared(
+        cls,
+        prepared: PreparedDay,
+        cfg: LoadedConfig,
+        *,
+        broker: str,
+        started_at: datetime,
+        app_version: str = __version__,
+    ) -> RecordingMeta:
+        session = prepared.session
+        return cls(
+            session_date=prepared.session_date,
+            session_open=session.open,
+            session_close=session.close,
+            session_name=session.name,
+            grace_seconds=cfg.app.session.engine_delay_seconds,
+            broker=broker,
+            app_version=app_version,
+            scoring_hash=cfg.scoring_hash,
+            app_hash=cfg.app_hash,
+            scoring=cfg.scoring.model_dump(mode="json"),
+            universe=[MemberRecord.of(m) for m in prepared.universe],
+            day_context=[DayContextRecord.of(prepared.day_context[m.symbol]) for m in prepared.universe],
+            ban_list_source=prepared.ban_list.source,
+            started_at=started_at,
+            record_ticks=cfg.app.recording.ticks,
+            warnings=list(prepared.warnings),
+        )
 
 
 def write_meta(path: Path, meta: RecordingMeta) -> None:
