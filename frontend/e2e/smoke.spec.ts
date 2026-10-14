@@ -1,0 +1,89 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mockApi } from "./mockApi";
+
+async function horizontalOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+test.describe("board", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockApi(page);
+  });
+
+  test("renders both boards, IST times and the detail drawer", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toContainText("LIVE");
+    await expect(page.getByTestId("as-of")).toContainText("As of 10:05 IST");
+
+    const bullish = page.getByRole("list", { name: "Bullish board" });
+    const bearish = page.getByRole("list", { name: "Bearish board" });
+    await expect(bullish.getByRole("listitem")).toHaveCount(3);
+    await expect(bearish.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("contentinfo")).toContainText("not investment advice");
+
+    await bullish.getByRole("button", { name: /^1\. ALPHA,/ }).click();
+    const dialog = page.getByRole("dialog", { name: "ALPHA" });
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\?stock=ALPHA$/);
+    await expect(dialog.getByRole("region", { name: "Why it's here" })).toBeVisible();
+    await expect(dialog.getByText("Data as of 10:05 IST", { exact: false })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page).not.toHaveURL(/stock=/);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("lays the boards out for the viewport", async ({ page }, testInfo) => {
+    await page.goto("/");
+    const bull = await page.getByRole("list", { name: "Bullish board" }).boundingBox();
+    const bear = await page.getByRole("list", { name: "Bearish board" }).boundingBox();
+    expect(bull).not.toBeNull();
+    expect(bear).not.toBeNull();
+    if (!bull || !bear) return;
+    if (testInfo.project.name === "phone") {
+      expect(bear.y).toBeGreaterThanOrEqual(bull.y + bull.height - 1); // stacked
+    } else {
+      expect(bear.x).toBeGreaterThan(bull.x + bull.width - 1); // side by side
+    }
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("opens the detail as a full-width sheet on phones", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "phone", "phone-only layout check");
+    await page.goto("/?stock=ALPHA");
+    const dialog = page.getByRole("dialog", { name: "ALPHA" });
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(389);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("waiting state", () => {
+  test("explains when the first board will appear", async ({ page }) => {
+    await mockApi(page, { snapshot: false });
+    await page.goto("/");
+    await expect(page.getByText(/Waiting for the first board/)).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+for (const [path, heading] of [
+  ["/replay", "Replay"],
+  ["/methodology", "Methodology"],
+  ["/settings", "Settings"],
+] as const) {
+  test(`${path} renders without horizontal scroll`, async ({ page }) => {
+    await mockApi(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("unknown paths show the not-found page", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/does-not-exist");
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+});
