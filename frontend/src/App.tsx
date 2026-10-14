@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from "react-router";
 import type { Source } from "./api/types";
 import { AppShell } from "./components/layout/AppShell";
 import { Dashboard } from "./pages/Dashboard";
+import { FlowPage } from "./features/flow/FlowPage";
 import { StatsPage } from "./features/stats/StatsPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { NotFound } from "./pages/NotFound";
@@ -13,6 +14,8 @@ import type { StreamOptions } from "./stream/useSnapshotStream";
 export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
   const { pathname } = useLocation();
   const source: Source = pathname.startsWith("/replay") ? "replay" : "live";
+  // The flow-board mockup is full-bleed and runs on synthetic data: no shell, no stream.
+  if (pathname === "/flow") return <FlowPage />;
   return (
     // key={source}: switching live <-> replay gets a fresh stream and fresh state.
     <StreamProvider key={source} source={source} options={streamOptions}>

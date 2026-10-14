@@ -1,0 +1,225 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { CardSlot } from "./layout";
+import { MiniChart, RangeBar, VolumeProfile } from "./MiniChart";
+import { C, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtQty, fmtSigned, initials, rankLabel } from "./theme";
+import type { FlowStock } from "./types";
+
+interface Props {
+  stock: FlowStock;
+  slot: CardSlot;
+  active: boolean;
+  onOpen: (s: FlowStock) => void;
+  onHover: (symbol: string | null) => void;
+}
+
+export function StockCard({ stock, slot, active, onOpen, onHover }: Props) {
+  const color = dirColor(stock.direction);
+  const style: CSSProperties = {
+    position: "absolute",
+    left: slot.x,
+    top: slot.y,
+    width: slot.w,
+    height: slot.h,
+    background: slot.size === "xl" ? `linear-gradient(180deg, ${dirSoft(stock.direction)} 0%, ${C.card} 70%)` : C.card,
+    border: `1px solid ${active ? color : dirMid(stock.direction)}`,
+    boxShadow: active ? `0 0 0 2px ${color}33, 0 6px 18px -8px ${color}88` : "0 1px 0 rgba(0,0,0,0.03)",
+    borderRadius: slot.size === "xl" ? 10 : 6,
+    overflow: "hidden",
+    cursor: "pointer",
+    textAlign: "left",
+    padding: 0,
+    color: C.ink,
+    transition: "box-shadow 120ms, border-color 120ms",
+  };
+  return (
+    <button
+      type="button"
+      style={style}
+      aria-label={`${stock.symbol} ${fmtPct(stock.pct)}, ${stock.direction} rank ${stock.rank}`}
+      onClick={() => onOpen(stock)}
+      onMouseEnter={() => onHover(stock.symbol)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(stock.symbol)}
+      onBlur={() => onHover(null)}
+    >
+      {slot.size === "xl" ? <DetailCard stock={stock} slot={slot} /> : <CompactCard stock={stock} slot={slot} />}
+    </button>
+  );
+}
+
+function Symbol({ children, size }: { children: ReactNode; size: number }) {
+  return (
+    <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: size, lineHeight: 1, letterSpacing: 0.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      {children}
+    </div>
+  );
+}
+
+function RankTag({ rank, color }: { rank: number; color: string }) {
+  return (
+    <span style={{ fontSize: 9, border: `1px solid ${color}55`, color, padding: "0 3px", borderRadius: 2, lineHeight: "13px" }}>{rankLabel(rank)}</span>
+  );
+}
+
+function Logo({ symbol, color, size }: { symbol: string; color: string; size: number }) {
+  return (
+    <span
+      style={{
+        width: size,
+        height: size,
+        flex: "none",
+        borderRadius: size * 0.22,
+        border: `1px solid ${color}55`,
+        background: "white",
+        color,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: DISPLAY,
+        fontWeight: 800,
+        fontSize: size * 0.45,
+      }}
+    >
+      {initials(symbol)}
+    </span>
+  );
+}
+
+export function Dots({ score, color }: { score: number; color: string }) {
+  const filled = Math.max(1, Math.min(5, Math.round((score - 50) / 10)));
+  return (
+    <span aria-label={`score ${score}`} style={{ letterSpacing: 1, color, fontSize: 9 }}>
+      {"●".repeat(filled)}
+      <span style={{ opacity: 0.25 }}>{"●".repeat(5 - filled)}</span>
+    </span>
+  );
+}
+
+function PriceTag({ price }: { price: number }) {
+  return (
+    <span style={{ background: C.ink, color: "white", fontSize: 9, padding: "1px 4px", borderRadius: 2, fontVariantNumeric: "tabular-nums" }}>
+      {fmtPrice(price)}
+    </span>
+  );
+}
+
+function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
+  const color = dirColor(stock.direction);
+  const inner = slot.w - 14;
+  const big = slot.size === "l";
+  const showBuildup = slot.size === "m" || big;
+  const head = big ? 30 : slot.size === "m" ? 40 : 30;
+  const profileH = slot.h - head - (big ? 44 : 26);
+  return (
+    <div style={{ padding: "6px 7px", height: "100%", display: "flex", flexDirection: "column", gap: 3 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 4 }}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
+          {big && <Logo symbol={stock.symbol} color={color} size={26} />}
+          <div style={{ minWidth: 0 }}>
+            <Symbol size={big ? 19 : slot.size === "m" ? 16 : 13}>{stock.symbol}</Symbol>
+            <div style={{ color, fontSize: big ? 13 : 10, fontWeight: 600 }}>{fmtPct(stock.pct)}</div>
+          </div>
+        </div>
+        <RankTag rank={stock.rank} color={color} />
+      </div>
+      {showBuildup && (
+        <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 8, letterSpacing: 0.6 }}>
+          <span style={{ background: dirSoft(stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
+          {big && <Dots score={stock.score} color={color} />}
+        </div>
+      )}
+      {slot.size !== "xs" && profileH > 12 && (
+        <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+          <VolumeProfile stock={stock} width={inner} height={profileH} bins={slot.size === "s" ? 8 : undefined} />
+          {(slot.size === "m" || big) && (
+            <span style={{ position: "absolute", right: 0, bottom: 2 }}>
+              <PriceTag price={stock.price} />
+            </span>
+          )}
+        </div>
+      )}
+      <div style={{ marginTop: "auto" }}>
+        <RangeBar stock={stock} width={inner} />
+      </div>
+    </div>
+  );
+}
+
+function Level({ label, value, color, size }: { label: string; value: string; color?: string; size: number }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 8, letterSpacing: 0.8, color: color ?? C.muted, fontWeight: 600 }}>{label}</div>
+      <div style={{ fontSize: size, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</div>
+    </div>
+  );
+}
+
+function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
+  const color = dirColor(stock.direction);
+  const top = stock.rank === 1;
+  const leftW = 186;
+  const chartW = slot.w - leftW - 20;
+  const chartH = slot.h - 66;
+  const pctSize = top ? 40 : 30;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: "8px 10px 6px" }}>
+      <div style={{ display: "flex", gap: 10, flex: 1, minHeight: 0 }}>
+        <div style={{ width: leftW, display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
+            <Logo symbol={stock.symbol} color={color} size={28} />
+            <div style={{ minWidth: 0 }}>
+              <Symbol size={20}>{stock.symbol}</Symbol>
+              <div style={{ fontSize: 8, color: C.muted, letterSpacing: 0.5 }}>{`${stock.name} · ${stock.sector}`}</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <span style={{ background: color, color: "white", fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: 1.2, padding: "3px 10px", borderRadius: 3 }}>
+              {stock.direction.toUpperCase()}
+            </span>
+            <span
+              style={{ width: 24, height: 24, borderRadius: 12, border: `1.5px solid ${color}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color }}
+              title="Score"
+            >
+              {stock.score}
+            </span>
+            <Dots score={stock.score} color={color} />
+          </div>
+          <div style={{ fontFamily: DISPLAY, fontWeight: 700, color, fontSize: pctSize, lineHeight: 1, letterSpacing: -0.5 }}>{fmtPct(stock.pct)}</div>
+          <div style={{ fontSize: 10, fontVariantNumeric: "tabular-nums", display: "flex", gap: 6, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 600 }}>{`₹${fmtPrice(stock.price)}`}</span>
+            <span style={{ color: C.muted }}>{fmtSigned(stock.change)}</span>
+            <span style={{ border: `1px solid ${C.grid}`, padding: "0 3px", fontSize: 8 }}>{`P${stock.percentile.toFixed(1)}`}</span>
+          </div>
+        </div>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <div style={{ fontSize: 8, display: "flex", gap: 6, alignItems: "center" }}>
+            <span style={{ background: dirSoft(stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600, letterSpacing: 0.6 }}>{stock.buildup}</span>
+            <span style={{ color: C.muted }}>{`OI ${fmtPct(stock.oiPct)} · Δ ${fmtQty(stock.oiDelta)}`}</span>
+          </div>
+          <MiniChart stock={stock} width={chartW} height={chartH} fontSize={8} />
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr 1fr 1fr", gap: 6, marginTop: 4 }}>
+        <Level label="SUPPORT 1" value={fmtPrice(stock.s1)} color={C.amber} size={11} />
+        <Level label="ZONE" value={`${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}`} size={11} />
+        <Level label="RESISTANCE 1" value={fmtPrice(stock.r1)} size={11} />
+        <Level label="RESISTANCE 2" value={fmtPrice(stock.r2)} size={11} />
+      </div>
+      <PositionBar stock={stock} />
+    </div>
+  );
+}
+
+/** Where the price sits between S2 and R2, with the zone marked. */
+function PositionBar({ stock }: { stock: FlowStock }) {
+  const span = stock.r2 - stock.s2 || 1;
+  const at = (p: number) => `${Math.min(100, Math.max(0, ((p - stock.s2) / span) * 100))}%`;
+  const color = dirColor(stock.direction);
+  return (
+    <div style={{ position: "relative", height: 6, marginTop: 4 }} aria-hidden="true">
+      <div style={{ position: "absolute", inset: "2px 0", background: `linear-gradient(90deg, ${C.amber} 0%, ${C.grid} 35%, ${dirMid(stock.direction)} 100%)`, borderRadius: 2 }} />
+      <div style={{ position: "absolute", left: at(stock.zone[0]), right: `calc(100% - ${at(stock.zone[1])})`, top: 0, bottom: 0, background: color, opacity: 0.35 }} />
+      <div style={{ position: "absolute", left: at(stock.price), top: -1, width: 2, height: 8, background: C.ink }} />
+    </div>
+  );
+}
