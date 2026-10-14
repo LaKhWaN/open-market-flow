@@ -15,6 +15,33 @@ const universe = fixture("universe.json");
 const sessions = fixture("sessions.json");
 const methodology = fixture("methodology.json");
 
+/** A /api/flow body for the fixture snapshot: a short straight path per stock to its % change. */
+function flowFor(snap: Record<string, unknown>): unknown {
+  const points = snap.map as Array<{ symbol: string; sector: string; pct_change: number | null }>;
+  return {
+    as_of: snap.as_of,
+    mode: "live",
+    session_open: "2026-10-13T09:15:00+05:30",
+    minutes: 50,
+    stocks: points.map((p) => ({
+      symbol: p.symbol,
+      sector: p.sector,
+      direction: null,
+      signed_strength: null,
+      banned: false,
+      pct_change: p.pct_change,
+      path: Array.from({ length: 50 }, (_, i) => (p.pct_change == null ? null : Math.round(((p.pct_change * (i + 1)) / 50) * 100) / 100)),
+      open: 100,
+      high: 103,
+      low: 98,
+      last: 101,
+      volume: 1000,
+      vol_pace: 1.1,
+    })),
+    profiles: {},
+  };
+}
+
 export interface MockOptions {
   /** false → /api/snapshot answers 404 and the stream sends no snapshot (before 09:16). */
   snapshot?: boolean;
@@ -53,6 +80,8 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<vo
         return json(route, live ? statusLive : replayStatus);
       case "/api/snapshot":
         return live && withSnapshot ? json(route, snapshot) : json(route, { detail: "No snapshot yet" }, 404);
+      case "/api/flow":
+        return live && withSnapshot ? json(route, flowFor(snapshot)) : json(route, { detail: "no snapshot yet" }, 404);
       case "/api/stocks/ALPHA":
         return json(route, detailAlpha);
       case "/api/universe":

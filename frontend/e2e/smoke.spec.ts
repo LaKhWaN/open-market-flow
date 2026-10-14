@@ -87,3 +87,28 @@ test("unknown paths show the not-found page", async ({ page }) => {
   await page.goto("/does-not-exist");
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
 });
+
+test.describe("flow board", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockApi(page);
+  });
+
+  test("shows the boards and opens a stock with previous/next", async ({ page }, testInfo) => {
+    await page.goto("/flow");
+    await expect(page.getByRole("status", { name: /Data freshness: LIVE/ })).toBeVisible();
+    if (testInfo.project.name === "phone") {
+      const list = page.getByRole("list", { name: "Bullish stocks" });
+      await expect(list.getByRole("listitem")).toHaveCount(3);
+      await list.getByRole("button", { name: /^ALPHA/ }).click();
+    } else {
+      await page.getByRole("button", { name: /^ALPHA .*bullish rank 1$/ }).first().click();
+    }
+    const dialog = page.getByRole("dialog", { name: "ALPHA detail" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("1 / 3")).toBeVisible();
+    await dialog.getByRole("button", { name: "Next →" }).click();
+    await expect(page.getByRole("dialog", { name: "BRAVO detail" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});

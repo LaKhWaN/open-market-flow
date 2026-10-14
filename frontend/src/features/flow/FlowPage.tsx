@@ -7,7 +7,10 @@ import { FlowBoard } from "./FlowBoard";
 import { withDetail } from "./fromApi";
 import { DESIGN } from "./layout";
 import { generateMockMarket } from "./mock";
+import { MobileFlow, type FlowTab, tabList } from "./MobileFlow";
+import { listNav } from "./nav";
 import { findStock } from "./search";
+import { useNarrow } from "./viewport";
 import { StockModal } from "./StockModal";
 import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
 import type { FlowMarket, FlowStock } from "./types";
@@ -31,7 +34,7 @@ function MockFlow() {
           New random day
         </button>
       )}
-      modal={(stock, sideCount, close) => <StockModal stock={stock} sideCount={sideCount} onClose={close} mock />}
+      modal={(stock, sideCount, close, nav) => <StockModal stock={stock} sideCount={sideCount} onClose={close} nav={nav} mock />}
     />
   );
 }
@@ -55,8 +58,8 @@ function LiveFlow() {
       empty={empty}
       error={error ?? streamError}
       badge={{ text, tone }}
-      modal={(stock, sideCount, close) => (
-        <LiveModal stock={stock} sideCount={sideCount} onClose={close} source={source} asOf={snapshot?.as_of ?? null} sessionOpen={sessionOpen} />
+      modal={(stock, sideCount, close, nav) => (
+        <LiveModal stock={stock} sideCount={sideCount} onClose={close} nav={nav} source={source} asOf={snapshot?.as_of ?? null} sessionOpen={sessionOpen} />
       )}
     />
   );
@@ -70,10 +73,12 @@ function LiveModal({
   source,
   asOf,
   sessionOpen,
+  nav,
 }: {
   stock: FlowStock;
   sideCount: number;
   onClose: () => void;
+  nav?: SheetNav;
   source: "live" | "replay";
   asOf: string | null;
   sessionOpen: string | null;
@@ -81,10 +86,11 @@ function LiveModal({
   const needs = stock.candles.length === 0 && stock.why.length === 0;
   const { data, loading } = useMinuteDetail(needs ? stock.symbol : null, source, asOf);
   const full = data && sessionOpen ? withDetail(stock, data, sessionOpen) : stock;
-  return <StockModal stock={full} sideCount={sideCount} onClose={onClose} loading={loading} why={full.why} />;
+  return <StockModal stock={full} sideCount={sideCount} onClose={onClose} loading={loading} why={full.why} nav={nav} />;
 }
 
 type Tone = "bull" | "amber" | "muted";
+type SheetNav = { position: number; total: number; onPrev: (() => void) | null; onNext: (() => void) | null };
 type ButtonStyle = Record<string, string | number>;
 
 function FlowShell({
@@ -100,8 +106,10 @@ function FlowShell({
   error?: string | null;
   badge: { text: string; tone: Tone };
   actions?: (btn: ButtonStyle) => ReactNode;
-  modal: (stock: FlowStock, sideCount: number, close: () => void) => ReactNode;
+  modal: (stock: FlowStock, sideCount: number, close: () => void, nav?: SheetNav) => ReactNode;
 }) {
+  const narrow = useNarrow();
+  const [tab, setTab] = useState<FlowTab>("bullish");
   const [hovered, setHovered] = useState<string | null>(null);
   const [openSymbol, setOpenSymbol] = useState<string | null>(null);
   const [fit, setFit] = useState(true);
@@ -137,6 +145,17 @@ function FlowShell({
       setQuery("");
     }
   };
+  // Previous/Next walk the list the stock was opened from: the active tab on phones, its board on desktop.
+  const navList = !open || !market ? [] : narrow ? tabList(market, tab) : open.direction === "bullish" ? market.bullish : open.direction === "bearish" ? market.bearish : market.choppy;
+  const where = open ? listNav(navList, open.symbol) : null;
+  const sheetNav: SheetNav | undefined = where
+    ? {
+        position: where.position,
+        total: where.total,
+        onPrev: where.prev ? () => setOpenSymbol(where.prev) : null,
+        onNext: where.next ? () => setOpenSymbol(where.next) : null,
+      }
+    : undefined;
   const toneColor = badge.tone === "bull" ? C.bull : badge.tone === "amber" ? C.amber : C.muted;
 
   return (
@@ -181,9 +200,11 @@ function FlowShell({
           <button type="button" onClick={cycleTheme} style={btn} title="Theme: follows your system until you pick one">
             {themeLabel(pref, theme)}
           </button>
-          <button type="button" onClick={() => setFit((f) => !f)} style={btn} aria-pressed={fit}>
-            {fit ? "Actual size" : "Fit to width"}
-          </button>
+          {!narrow && (
+            <button type="button" onClick={() => setFit((f) => !f)} style={btn} aria-pressed={fit}>
+              {fit ? "Actual size" : "Fit to width"}
+            </button>
+          )}
         </header>
         {error && (
           <p role="alert" style={{ margin: "8px 16px", padding: "6px 10px", border: `1px solid ${C.amber}`, color: C.ink, fontSize: 12, borderRadius: 4 }}>
@@ -191,7 +212,9 @@ function FlowShell({
           </p>
         )}
         <div ref={host} style={{ overflow: fit ? "hidden" : "auto" }}>
-          {market ? (
+          {market && narrow ? (
+            <MobileFlow market={market} tab={tab} onTab={setTab} onOpen={setOpenSymbol} />
+          ) : market ? (
             <div style={{ width: DESIGN.width * scale, height: DESIGN.height * scale }}>
               <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0", width: DESIGN.width }}>
                 <FlowBoard market={market} hovered={hovered} onHover={setHovered} onOpen={onOpen} />
@@ -201,7 +224,7 @@ function FlowShell({
             <p style={{ margin: 24, padding: 24, border: `1px solid ${C.grid}`, borderRadius: 8, textAlign: "center", color: C.muted, fontSize: 13 }}>{empty}</p>
           )}
         </div>
-        {open && modal(open, sideCount, close)}
+        {open && modal(open, sideCount, close, sheetNav)}
       </div>
     </PaletteContext.Provider>
   );

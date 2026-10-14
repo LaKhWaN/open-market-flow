@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { MiniChart } from "./MiniChart";
+import { useNarrow, useViewportWidth } from "./viewport";
 import { Dots } from "./StockCard";
-import { sectorLabel, usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtSigned, initials } from "./theme";
+import { type Palette, sectorLabel, usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtSigned, initials } from "./theme";
 import type { FlowStock } from "./types";
 
 interface Props {
@@ -13,9 +14,14 @@ interface Props {
   /** Plain-language reasons from the engine ("why it's here"). */
   why?: string[];
   mock?: boolean;
+  /** Position in the list the stock was opened from, with moves to its neighbours. */
+  nav?: { position: number; total: number; onPrev: (() => void) | null; onNext: (() => void) | null };
 }
 
-export function StockModal({ stock, sideCount, onClose, loading = false, why = [], mock = false }: Props) {
+export function StockModal({ stock, sideCount, onClose, loading = false, why = [], mock = false, nav }: Props) {
+  const narrow = useNarrow();
+  const vw = useViewportWidth();
+  const chartW = narrow ? Math.max(260, vw - 28) : 716;
   const C = usePalette();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -43,7 +49,7 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
     <div
       role="presentation"
       onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: `color-mix(in srgb, ${C.paper} 72%, transparent)`, backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 }}
+      style={{ position: "fixed", inset: 0, background: `color-mix(in srgb, ${C.paper} 72%, transparent)`, backdropFilter: "blur(2px)", display: "flex", alignItems: narrow ? "flex-end" : "center", justifyContent: "center", zIndex: 50, padding: narrow ? 0 : 16 }}
     >
       <div
         ref={ref}
@@ -53,15 +59,15 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "min(760px, 100%)",
-          maxHeight: "100%",
+          width: narrow ? "100%" : "min(760px, 100%)",
+          maxHeight: narrow ? "92vh" : "100%",
           overflow: "auto",
           background: C.card,
           color: C.ink,
-          borderRadius: 10,
+          borderRadius: narrow ? "14px 14px 0 0" : 10,
           borderTop: `3px solid ${color}`,
           boxShadow: `0 24px 60px -20px ${C.shadow}`,
-          padding: 20,
+          padding: narrow ? 14 : 20,
           outline: "none",
         }}
       >
@@ -75,7 +81,7 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
             <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, lineHeight: 1 }}>{stock.symbol}</div>
             <div style={{ fontSize: 11, color: C.muted, letterSpacing: 1 }}>{`${stock.name.toUpperCase()} · ${sectorLabel(stock.sector)}`}</div>
           </div>
-          <MiniChart stock={stock} width={180} height={40} labels={false} candles={false} />
+          {!narrow && <MiniChart stock={stock} width={180} height={40} labels={false} candles={false} />}
           <button type="button" onClick={onClose} aria-label="Close" style={{ fontSize: 20, color: C.muted, padding: "0 6px", background: "none", border: 0, cursor: "pointer" }}>
             ×
           </button>
@@ -84,12 +90,12 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
           <span style={{ fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{`₹${fmtPrice(stock.price)}`}</span>
           <span style={{ color, fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{`${fmtPct(stock.pct)} · ${fmtSigned(stock.change)}`}</span>
         </div>
-        <dl style={{ display: "grid", gridTemplateColumns: "70px 1fr 70px 1fr", columnGap: 12, rowGap: 6, fontSize: 12, marginTop: 10, fontVariantNumeric: "tabular-nums" }}>
+        <dl style={{ display: "grid", gridTemplateColumns: narrow ? "64px 1fr" : "70px 1fr 70px 1fr", columnGap: 12, rowGap: 6, fontSize: 12, marginTop: 10, fontVariantNumeric: "tabular-nums" }}>
           {rows.map(([a, av, b, bv]) => (
             <div key={a} style={{ display: "contents" }}>
               <dt style={{ color: C.muted }}>{a}</dt>
               <dd style={{ margin: 0, textAlign: "right" }}>{av}</dd>
-              <dt style={{ color: C.muted, paddingLeft: 12, borderLeft: `1px solid ${C.grid}` }}>{b}</dt>
+              <dt style={{ color: C.muted, paddingLeft: narrow ? 0 : 12, borderLeft: narrow ? "none" : `1px solid ${C.grid}` }}>{b}</dt>
               <dd style={{ margin: 0, textAlign: "right" }}>
                 {b === "SCORE" ? (
                   <>
@@ -103,7 +109,7 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
           ))}
         </dl>
         <div style={{ marginTop: 16 }}>
-          <MiniChart stock={stock} width={716} height={300} axis fontSize={10} />
+          <MiniChart stock={stock} width={chartW} height={narrow ? 240 : 300} axis fontSize={10} />
         </div>
         {loading && <p style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>Loading chart and levels…</p>}
         {why.length > 0 && (
@@ -113,6 +119,17 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
             ))}
           </ul>
         )}
+        {nav && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, gap: 8 }}>
+            <button type="button" onClick={nav.onPrev ?? undefined} disabled={!nav.onPrev} style={navBtn(C)}>
+              ← Previous
+            </button>
+            <span style={{ fontSize: 11, color: C.muted }}>{`${nav.position} / ${nav.total}`}</span>
+            <button type="button" onClick={nav.onNext ?? undefined} disabled={!nav.onNext} style={navBtn(C)}>
+              Next →
+            </button>
+          </div>
+        )}
         <p style={{ fontSize: 10, color: C.muted, marginTop: 10 }}>
           {mock ? "Mock data for layout only. " : ""}Levels are descriptive analytics, not advice.
         </p>
@@ -120,3 +137,6 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
     </div>
   );
 }
+
+const navBtn = (C: Palette) =>
+  ({ border: `1px solid ${C.grid}`, background: C.card, color: C.ink, padding: "8px 14px", borderRadius: 6, fontFamily: "inherit", fontSize: 12, cursor: "pointer" }) as const;
