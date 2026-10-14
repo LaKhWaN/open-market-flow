@@ -7,6 +7,8 @@ import typer
 
 from omf import __version__
 from omf.config.loader import ConfigError, load_config
+from omf.market_calendar.calendar import TradingCalendar
+from omf.timeutil import now_ist
 
 app = typer.Typer(no_args_is_help=True, help="Open Market Flow command-line tools.")
 config_app = typer.Typer(no_args_is_help=True, help="Configuration commands.")
@@ -41,3 +43,6 @@ def config_validate(config_dir: ConfigDirOption = None) -> None:
         f"OK config_dir={cfg.config_dir} scoring={cfg.scoring_hash} "
         f"app={cfg.app_hash} calendar={cfg.calendar_hash}"
     )
+    calendar = TradingCalendar(cfg.calendar, cfg.app.session)
+    for warning in calendar.warnings_for(now_ist().date()):
+        typer.echo(f"WARNING: {warning}", err=True)
