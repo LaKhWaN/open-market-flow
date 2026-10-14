@@ -10,13 +10,16 @@ from typing import Protocol
 
 from omf.adapters.base import ConnectionEvent, FeedEvent, MarketStatusEvent
 from omf.candles.builder import CandleBuilder
+from omf.config.loader import config_hash
 from omf.config.schema import ScoringConfig
 from omf.engine.types import MarketSnapshot, StockDetail
 from omf.market_calendar.calendar import SessionWindow
 from omf.market_calendar.clock import Clock
 from omf.models import Candle, Tick
+from omf.recorder.config_changes import append_scoring_changes
 from omf.runtime.engine_host import AUTO, EngineHost, PreviousArg
 from omf.runtime.events import Broadcaster, RunnerEvent, SnapshotEvent, StatusEvent, Subscription
+from omf.runtime.scoring_switch import ScoringSource, ScoringSwitch
 from omf.runtime.state import RunnerState, Source
 from omf.timeutil import ONE_MINUTE, ensure_ist
 
@@ -38,7 +41,7 @@ class SessionRunner:
         host: EngineHost,
         session: SessionWindow,
         *,
-        scoring: ScoringConfig,
+        scoring: ScoringConfig | ScoringSource,
         grace_seconds: float,
         first_eval: datetime,
         clock: Clock,
@@ -51,7 +54,10 @@ class SessionRunner:
         self.grace = timedelta(seconds=grace_seconds)
         self.state = RunnerState(source=source, session_date=session.session_date, session=session)
         self.events: Broadcaster[RunnerEvent] = Broadcaster()
-        self._scoring = scoring
+        # A bare ScoringConfig is a fixed source; live sessions pass a ScoringSwitch fed by the store.
+        self._scoring: ScoringSource = (
+            ScoringSwitch(scoring, config_hash(scoring)) if isinstance(scoring, ScoringConfig) else scoring
+        )
         self._builder = builder
         self._recorder = recorder
         self._lock = asyncio.Lock()
@@ -60,8 +66,9 @@ class SessionRunner:
     # ------------------------------------------------------------ hooks
 
     def config_for_minute(self, t: datetime) -> ScoringConfig:
-        """The scoring config used for minute t. Plan 07 replaces this with a ScoringSource."""
-        return self._scoring
+        """The scoring config used for minute t (called once per evaluated minute)."""
+        config, _ = self._scoring.for_minute(t)
+        return config
 
     def subscribe(self) -> Subscription[RunnerEvent]:
         return self.events.subscribe()
@@ -143,6 +150,9 @@ class SessionRunner:
         self.state.record(snap, config)
         if self._recorder is not None:
             self._recorder.append_snapshot(snap.model_dump_json())
+            day_dir = getattr(getattr(self._recorder, "paths", None), "day_dir", None)
+            if day_dir is not None:  # recorded sessions keep their scoring timeline for replay
+                append_scoring_changes(day_dir, self._scoring.drain_changes())
         self.events.publish(SnapshotEvent(snap))
         return snap
 

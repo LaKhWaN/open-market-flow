@@ -19,6 +19,7 @@ from omf.recorder.replay import RecordingSummary, ReplaySource, list_sessions
 from omf.runtime.engine_host import EngineHost
 from omf.runtime.events import SnapshotEvent, StatusEvent
 from omf.runtime.runner import SessionRunner
+from omf.runtime.scoring_switch import ScoringSource, ScoringTimeline
 from omf.runtime.state import ReplayState
 from omf.timeutil import ONE_MINUTE, at, parse_hhmm
 
@@ -54,6 +55,7 @@ class ReplaySession(SessionRunner):
         executor: Executor | None = None,
         clock: Clock | None = None,
         sleep: Sleep = asyncio.sleep,
+        scoring_source: ScoringSource | None = None,
     ) -> None:
         session = meta.session_window()
         host = EngineHost(meta.members(), meta.contexts(), mode="replay", session=session, executor=executor)
@@ -64,7 +66,7 @@ class ReplaySession(SessionRunner):
             "replay",
             host,
             session,
-            scoring=meta.scoring_config(),
+            scoring=scoring_source if scoring_source is not None else meta.scoring_config(),
             grace_seconds=meta.grace_seconds,
             first_eval=first,
             clock=clock or WallClock(),
@@ -81,6 +83,7 @@ class ReplaySession(SessionRunner):
 
     @classmethod
     def from_source(cls, source: ReplaySource, **kw: object) -> ReplaySession:
+        kw.setdefault("scoring_source", ScoringTimeline.load(source.paths.day_dir))
         return cls(source.meta, list(source.recorded_candles()), **kw)  # type: ignore[arg-type]
 
     # ------------------------------------------------------------ state

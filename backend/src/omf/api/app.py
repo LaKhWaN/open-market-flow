@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -19,11 +20,15 @@ from omf.adapters.upstox.token_store import TokenStoreError
 from omf.api import routes_broker, routes_market, routes_meta, routes_replay, sse
 from omf.api.deps import AppServices
 from omf.api.routes_broker import token_store_for
+from omf.api.routes_config import make_config_router
+from omf.api.routes_stats import make_stats_router
 from omf.api.security import AccessControlMiddleware, install_log_redaction
 from omf.config.loader import EnvSettings, LoadedConfig, repo_root
 from omf.market_calendar.clock import Clock
 from omf.runtime.live import LiveSession, build_live_session
 from omf.runtime.replay_session import ReplayManager
+from omf.stats.cache import ZoneStatsCache
+from omf.timeutil import IST
 
 
 def create_app(
@@ -72,6 +77,7 @@ def create_app(
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
             await replay.stop()
+            stats_cache.close()
             live.events.close()
             aclose = getattr(live.adapter, "aclose", None)
             if aclose is not None:
@@ -102,6 +108,28 @@ def create_app(
     app.include_router(sse.router)
     app.include_router(routes_replay.router)
     app.include_router(routes_broker.router)
+    scoring_store = live.scoring_store  # one store per app: routes, methodology and runners (Plan 07)
+    data_dir = loaded.resolve_path(loaded.app.paths.data_dir)
+    stats_cache = ZoneStatsCache(data_dir / loaded.app.stats.cache_file)
+    app.include_router(
+        make_stats_router(
+            recordings_dir=loaded.resolve_path(loaded.app.paths.recordings_dir),
+            cache=stats_cache,
+            scoring=scoring_store.current,
+            min_sample=loaded.app.stats.min_sample,
+            today=lambda: datetime.now(IST).date(),
+        )
+    )
+    app.include_router(
+        make_config_router(
+            store=scoring_store,
+            scoring_path=loaded.config_dir / "scoring.yaml",
+            backup_dir=data_dir / "config-backups",
+            lan_access=loaded.app.server.lan_access,
+            behind_proxy=loaded.app.server.behind_proxy,
+            now=lambda: datetime.now(IST),
+        )
+    )
     dist = frontend_dist if frontend_dist is not None else repo_root() / "frontend" / "dist"
     if (dist / "index.html").is_file():
         mount_frontend(app, dist)

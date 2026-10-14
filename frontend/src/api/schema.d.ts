@@ -72,6 +72,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config/scoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scoring */
+        get: operations["get_scoring_api_config_scoring_get"];
+        /** Update */
+        put: operations["update_api_config_scoring_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/config/scoring/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate */
+        post: operations["validate_api_config_scoring_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -166,6 +201,23 @@ export interface paths {
         };
         /** Snapshot */
         get: operations["snapshot_api_snapshot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Stats */
+        get: operations["zone_stats_api_stats_zones_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -331,6 +383,44 @@ export interface components {
         ErrorOut: {
             /** Detail */
             detail: string;
+        };
+        /** FieldChangeOut */
+        FieldChangeOut: {
+            /** New */
+            new: boolean | number | string | null;
+            /** Old */
+            old: boolean | number | string | null;
+            /** Path */
+            path: string;
+        };
+        /** FieldErrorOut */
+        FieldErrorOut: {
+            /** Message */
+            message: string;
+            /** Path */
+            path: string;
+        };
+        /** FieldSpecOut */
+        FieldSpecOut: {
+            /** Choices */
+            choices: string[];
+            /** Default */
+            default: boolean | number | string;
+            /** Ge */
+            ge: number | null;
+            /** Gt */
+            gt: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "integer" | "boolean" | "choice";
+            /** Le */
+            le: number | null;
+            /** Lt */
+            lt: number | null;
+            /** Path */
+            path: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -578,6 +668,61 @@ export interface components {
             /** Speed */
             speed: number;
         };
+        /** ScoringConfigIn */
+        ScoringConfigIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+        };
+        /** ScoringEditorOut */
+        ScoringEditorOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Defaults */
+            defaults: {
+                [key: string]: unknown;
+            };
+            /** Editable */
+            editable: boolean;
+            /** Fields */
+            fields: components["schemas"]["FieldSpecOut"][];
+            /** Reason */
+            reason: string | null;
+            /** Scoring Hash */
+            scoring_hash: string;
+        };
+        /** ScoringUpdateIn */
+        ScoringUpdateIn: {
+            /** Base Hash */
+            base_hash: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+        };
+        /** ScoringUpdateOut */
+        ScoringUpdateOut: {
+            /** Backup */
+            backup: string | null;
+            /** Changes */
+            changes: components["schemas"]["FieldChangeOut"][];
+            /** Effective */
+            effective: string;
+            /** Scoring Hash */
+            scoring_hash: string;
+        };
+        /** ScoringValidateOut */
+        ScoringValidateOut: {
+            /** Changes */
+            changes: components["schemas"]["FieldChangeOut"][];
+            /** Errors */
+            errors: components["schemas"]["FieldErrorOut"][];
+            /** Valid */
+            valid: boolean;
+        };
         /** SectorFlow */
         SectorFlow: {
             /** Avg Pct Change */
@@ -595,6 +740,16 @@ export interface components {
              * @enum {string}
              */
             tag: "leading" | "lagging" | "neutral";
+        };
+        /** SkippedDayOut */
+        SkippedDayOut: {
+            /** Reason */
+            reason: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
         };
         /** StatusOut */
         StatusOut: {
@@ -756,6 +911,63 @@ export interface components {
             /** Vwap */
             vwap: number | null;
         };
+        /** ZoneStatsOut */
+        ZoneStatsOut: {
+            /** Config Hash */
+            config_hash: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Min Sample */
+            min_sample: number;
+            /** Note */
+            note: string;
+            /** Rows */
+            rows: components["schemas"]["ZoneStatsRow"][];
+            /** Sessions */
+            sessions: number;
+            /** Skipped */
+            skipped: components["schemas"]["SkippedDayOut"][];
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Zones */
+            zones: number;
+        };
+        /** ZoneStatsRow */
+        ZoneStatsRow: {
+            /** Ci High */
+            ci_high: number | null;
+            /** Ci Low */
+            ci_low: number | null;
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "all" | "direction" | "sector" | "time_bucket" | "displacement" | "on_board";
+            /** Held */
+            held: number;
+            /** Hold Rate */
+            hold_rate: number | null;
+            /** Invalidated */
+            invalidated: number;
+            /** Key */
+            key: string;
+            /** Median Minutes To Invalidation */
+            median_minutes_to_invalidation: number | null;
+            /** Resolved */
+            resolved: number;
+            /** Sufficient */
+            sufficient: boolean;
+            /** Untested */
+            untested: number;
+            /** Zones */
+            zones: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -876,6 +1088,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scoring_api_config_scoring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringEditorOut"];
+                };
+            };
+        };
+    };
+    update_api_config_scoring_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-omf-request"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoringUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_api_config_scoring_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoringConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringValidateOut"];
                 };
             };
             /** @description Validation Error */
@@ -1096,6 +1396,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_stats_api_stats_zones_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneStatsOut"];
                 };
             };
             /** @description Validation Error */

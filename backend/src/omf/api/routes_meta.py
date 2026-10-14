@@ -19,8 +19,8 @@ async def health(services: Services) -> HealthOut:
 
 @router.get("/methodology", response_model=MethodologyOut)
 async def methodology(services: Services) -> MethodologyOut:
-    loaded = services.loaded
+    scoring, _ = services.live.scoring_store.current()  # reflects in-app edits
     return MethodologyOut(
-        markdown=render_methodology(loaded.scoring, loaded.app),
-        config=loaded.scoring.model_dump(mode="json"),
+        markdown=render_methodology(scoring, services.loaded.app),
+        config=scoring.model_dump(mode="json"),
     )

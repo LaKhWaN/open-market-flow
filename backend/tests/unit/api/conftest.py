@@ -1,4 +1,5 @@
 import dataclasses
+import shutil
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import time, timedelta
@@ -26,9 +27,18 @@ class Ctx:
 
 
 async def make_ctx(
-    tmp_path: Path, *, env: EnvSettings | None = None, server: dict[str, object] | None = None
+    tmp_path: Path,
+    *,
+    env: EnvSettings | None = None,
+    server: dict[str, object] | None = None,
+    copy_config: bool = False,
 ) -> Ctx:
     cfg = fake_config(cfg_in(tmp_path))
+    if copy_config:  # tests that write scoring.yaml must never touch the repo's real config
+        sandbox = tmp_path / "repo-copy"
+        shutil.copytree(cfg.config_dir, sandbox / "config")
+        shutil.copytree(cfg.reference_dir, sandbox / "data")
+        cfg = dataclasses.replace(cfg, config_dir=sandbox / "config")
     if server:
         cfg = dataclasses.replace(
             cfg, app=cfg.app.model_copy(update={"server": cfg.app.server.model_copy(update=server)})

@@ -17,6 +17,7 @@ from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.candles.backfill import Backfill, backfill_intraday
 from omf.candles.builder import CandleBuilder
+from omf.config.live import ScoringConfigStore
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.config.schema import ScoringConfig
 from omf.engine.types import MarketSnapshot, StockDetail
@@ -35,6 +36,7 @@ from omf.runtime.events import Broadcaster, RunnerEvent, StatusEvent
 from omf.runtime.fake_clock import FAKE_SESSION_DATE, FAKE_START, FakeSessionClock, fake_config
 from omf.runtime.replay_session import first_eval_minute
 from omf.runtime.runner import SessionRunner
+from omf.runtime.scoring_switch import ScoringSwitch
 from omf.runtime.state import RunnerState
 from omf.timeutil import ONE_MINUTE, at
 
@@ -109,6 +111,7 @@ class LiveSession:
         self.runner: SessionRunner | None = None
         self.closing: ClosingView | None = None
         self.recordings_dir = cfg.resolve_path(cfg.app.paths.recordings_dir)
+        self.scoring_store = ScoringConfigStore(cfg.scoring)  # one per app: routes, methodology and runners
         self.reconnects = 0
         self._grace = timedelta(seconds=cfg.app.session.engine_delay_seconds)
 
@@ -251,11 +254,13 @@ class LiveSession:
         host = EngineHost(
             prepared.universe, prepared.day_context, mode="live", session=session, executor=self.executor
         )
+        switch = ScoringSwitch(*self.scoring_store.current())
+        unsubscribe = self.scoring_store.add_listener(switch.schedule)
         runner = SessionRunner(
             "live",
             host,
             session,
-            scoring=self.cfg.scoring,
+            scoring=switch,
             grace_seconds=grace,
             first_eval=first_eval_minute(session, backfill.until),
             clock=self.clock,
@@ -277,11 +282,12 @@ class LiveSession:
                 end = session.close + self._grace
             else:
                 end = now
+            unsubscribe()
             await runner.finish(end)
             if writer is not None:
                 writer.close()
             if runner.state.latest is not None:
-                self.closing = ClosingView(host, runner.state.latest, d, self.cfg.scoring)
+                self.closing = ClosingView(host, runner.state.latest, d, self.scoring_store.current()[0])
                 self.idle_state.latest = runner.state.latest
             self.idle_state.last_tick_at = runner.state.last_tick_at
             self.runner = None

@@ -19,6 +19,7 @@ from omf.recorder.replay import ReplaySource
 from omf.runtime.engine_host import EngineHost
 from omf.runtime.replay_session import first_eval_minute
 from omf.runtime.runner import SessionRunner
+from omf.runtime.scoring_switch import ScoringTimeline
 
 
 class RecomputeError(RuntimeError):
@@ -76,7 +77,7 @@ async def arecompute_recording(day_dir: Path, *, until: datetime | None = None) 
         "live",
         EngineHost(meta.members(), meta.contexts(), mode="live", session=session),
         session,
-        scoring=meta.scoring_config(),
+        scoring=ScoringTimeline.load(source.paths.day_dir) or meta.scoring_config(),
         grace_seconds=meta.grace_seconds,
         first_eval=first_eval_minute(session, meta.backfilled_until),
         clock=ManualClock(session.open),
