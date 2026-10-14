@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from omf import __version__
-from omf.adapters.base import FeedEvent, MarketDataAdapter
+from omf.adapters.base import ConnectionEvent, FeedEvent, MarketDataAdapter
 from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.candles.backfill import Backfill, backfill_intraday
@@ -23,7 +23,7 @@ from omf.engine.types import MarketSnapshot, StockDetail
 from omf.history.store import HistoryStore
 from omf.market_calendar.calendar import SessionWindow, TradingCalendar
 from omf.market_calendar.clock import Clock, WallClock
-from omf.models import UniverseMember
+from omf.models import Tick, UniverseMember
 from omf.prepare import PreparedDay, load_prepared, prepare_day, prepared_path, save_prepared
 from omf.recorder.layout import list_recordings
 from omf.recorder.meta import RecordingMeta
@@ -322,9 +322,40 @@ class LiveSession:
     async def _read_feed(
         self, keys: Sequence[str], queue: asyncio.Queue[FeedEvent | _FeedEnd], session: SessionWindow
     ) -> None:
-        async for event in self.adapter.stream(keys):
-            queue.put_nowait(event)
-        queue.put_nowait(_FEED_END)
+        attempt = 0
+        while not self._stop.is_set():
+            try:
+                async for event in self.adapter.stream(keys):
+                    queue.put_nowait(event)
+                    if isinstance(event, Tick):
+                        attempt = 0
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # any feed failure: never crash the session
+                name = type(exc).__name__
+                log.warning("market data feed failed (%s); reconnecting", name)
+                queue.put_nowait(
+                    ConnectionEvent(received_ts=self.clock.now(), state="disconnected", detail=name)
+                )
+            else:
+                if isinstance(self.adapter, FakeAdapter):
+                    queue.put_nowait(_FEED_END)  # the synthetic feed ends on purpose
+                    return
+                queue.put_nowait(
+                    ConnectionEvent(received_ts=self.clock.now(), state="disconnected", detail="feed ended")
+                )
+            if self.clock.now() >= session.close:
+                queue.put_nowait(_FEED_END)
+                return
+            delay = self._reconnect_delays[min(attempt, len(self._reconnect_delays) - 1)]
+            attempt += 1
+            self.reconnects += 1
+            queue.put_nowait(
+                ConnectionEvent(
+                    received_ts=self.clock.now(), state="reconnecting", detail=f"retry in {delay:g} s"
+                )
+            )
+            await self._sleep(delay)
 
 
 def _backfill_warnings(backfill: Backfill) -> list[str]:
