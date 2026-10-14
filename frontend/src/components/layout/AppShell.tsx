@@ -10,7 +10,8 @@ import { Disclaimer } from "./Disclaimer";
 import { effectiveStatus, FreshnessBadge } from "./FreshnessBadge";
 
 const LINKS = [
-  { to: "/", label: "Board", end: true },
+  { to: "/", label: "Home", end: true },
+  { to: "/board", label: "Board", end: true },
   { to: "/flow", label: "Flow", end: false },
   { to: "/replay", label: "Replay", end: false },
   { to: "/stats", label: "Stats", end: false },

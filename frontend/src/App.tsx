@@ -3,6 +3,7 @@ import type { Source } from "./api/types";
 import { AppShell } from "./components/layout/AppShell";
 import { Dashboard } from "./pages/Dashboard";
 import { FlowPage } from "./features/flow/FlowPage";
+import { HomePage } from "./features/home/HomePage";
 import { StatsPage } from "./features/stats/StatsPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { NotFound } from "./pages/NotFound";
@@ -22,12 +23,19 @@ export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
       </StreamProvider>
     );
   }
+  if (pathname === "/") {
+    return (
+      <StreamProvider key="home" source="live" options={streamOptions}>
+        <HomePage />
+      </StreamProvider>
+    );
+  }
   return (
     // key={source}: switching live <-> replay gets a fresh stream and fresh state.
     <StreamProvider key={source} source={source} options={streamOptions}>
       <AppShell>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/board" element={<Dashboard />} />
           <Route path="/replay" element={<ReplayPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />

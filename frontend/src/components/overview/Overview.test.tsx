@@ -19,7 +19,7 @@ describe("Overview (dashboard)", () => {
   });
 
   it("renders the market strip, map and both boards from the snapshot", async () => {
-    renderApp("/");
+    renderApp("/board");
     const bullish = await screen.findByRole("list", { name: "Bullish board" });
     expect(within(bullish).getAllByRole("listitem")).toHaveLength(3);
     expect(within(screen.getByRole("list", { name: "Bearish board" })).getAllByRole("listitem")).toHaveLength(2);
@@ -28,7 +28,7 @@ describe("Overview (dashboard)", () => {
   });
 
   it("opens the drawer from a board row and gives focus back on Escape", async () => {
-    const { user } = renderApp("/");
+    const { user } = renderApp("/board");
     const row = await screen.findByRole("button", { name: ALPHA_ROW });
     await user.click(row);
     expect(screen.getByRole("dialog", { name: "ALPHA" })).toBeInTheDocument();
@@ -38,13 +38,13 @@ describe("Overview (dashboard)", () => {
   });
 
   it("opens the drawer from a ?stock= deep link", async () => {
-    renderApp("/?stock=ALPHA");
+    renderApp("/board?stock=ALPHA");
     expect(await screen.findByRole("dialog", { name: "ALPHA" })).toBeInTheDocument();
   });
 
   it("keeps the open drawer and the row DOM nodes across a minute refresh", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-    const { user, fetchMock } = renderApp("/");
+    const { user, fetchMock } = renderApp("/board");
     const row = await screen.findByRole("button", { name: ALPHA_ROW });
     await user.click(row);
     const detailCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/stocks/ALPHA?source=live");
@@ -60,7 +60,7 @@ describe("Overview (dashboard)", () => {
   });
 
   it("moves along a board with the arrow keys and opens with Enter", async () => {
-    const { user } = renderApp("/");
+    const { user } = renderApp("/board");
     const row = await screen.findByRole("button", { name: ALPHA_ROW });
     act(() => row.focus());
     await user.keyboard("{ArrowDown}");
@@ -70,7 +70,7 @@ describe("Overview (dashboard)", () => {
   });
 
   it("navigates to the next board stock inside the drawer", async () => {
-    const { user } = renderApp("/?stock=ALPHA");
+    const { user } = renderApp("/board?stock=ALPHA");
     await screen.findByRole("dialog", { name: "ALPHA" });
     await user.click(screen.getByRole("button", { name: "Next stock: BRAVO" }));
     expect(screen.getByRole("dialog", { name: "BRAVO" })).toBeInTheDocument();

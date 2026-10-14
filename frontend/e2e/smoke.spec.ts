@@ -11,7 +11,7 @@ test.describe("board", () => {
   });
 
   test("renders both boards, IST times and the detail drawer", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/board");
     await expect(page.getByRole("status")).toContainText("LIVE");
     await expect(page.getByTestId("as-of")).toContainText("As of 10:05 IST");
 
@@ -35,7 +35,7 @@ test.describe("board", () => {
   });
 
   test("lays the boards out for the viewport", async ({ page }, testInfo) => {
-    await page.goto("/");
+    await page.goto("/board");
     const bull = await page.getByRole("list", { name: "Bullish board" }).boundingBox();
     const bear = await page.getByRole("list", { name: "Bearish board" }).boundingBox();
     expect(bull).not.toBeNull();
@@ -51,7 +51,7 @@ test.describe("board", () => {
 
   test("opens the detail as a full-width sheet on phones", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "phone", "phone-only layout check");
-    await page.goto("/?stock=ALPHA");
+    await page.goto("/board?stock=ALPHA");
     const dialog = page.getByRole("dialog", { name: "ALPHA" });
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
@@ -109,6 +109,22 @@ test.describe("flow board", () => {
     await dialog.getByRole("button", { name: "Next →" }).click();
     await expect(page.getByRole("dialog", { name: "BRAVO detail" })).toBeVisible();
     await page.keyboard.press("Escape");
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("home", () => {
+  test("summarises the market and opens a top stock", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Market today" })).toBeVisible();
+    const bull = page.getByRole("region", { name: "Strongest bullish" });
+    await expect(bull.getByRole("button")).toHaveCount(3);
+    await bull.getByRole("button", { name: /^ALPHA/ }).click();
+    await expect(page.getByRole("dialog", { name: "ALPHA detail" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /Classic board/ }).click();
+    await expect(page).toHaveURL(/\/board$/);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 });

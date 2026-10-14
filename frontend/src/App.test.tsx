@@ -5,17 +5,23 @@ import { renderApp } from "./test/renderApp";
 
 describe("App", () => {
   it("renders the shell with product name, navigation and disclaimer", () => {
-    renderApp("/");
+    renderApp("/board");
     expect(screen.getByRole("link", { name: "Open Market Flow" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const name of ["Board", "Replay", "Methodology", "Settings"]) {
+    for (const name of ["Home", "Board", "Flow", "Replay", "Methodology", "Settings"]) {
       expect(nav).toContainElement(screen.getByRole("link", { name }));
     }
     expect(screen.getByRole("contentinfo")).toHaveTextContent("not investment advice");
   });
 
-  it("streams the live source on the board route", async () => {
+  it("opens on the home page with the live stream", () => {
     renderApp("/");
+    expect(FakeEventSource.latest().url).toBe("/api/stream?source=live");
+    expect(screen.getByText(/Waiting for the first board/)).toBeInTheDocument();
+  });
+
+  it("streams the live source on the board route", async () => {
+    renderApp("/board");
     expect(FakeEventSource.latest().url).toBe("/api/stream?source=live");
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("LIVE"));
   });

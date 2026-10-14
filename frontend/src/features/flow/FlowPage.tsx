@@ -66,7 +66,7 @@ function LiveFlow() {
 }
 
 /** Popup for a live stock; cards without a chart fetch their detail when opened. */
-function LiveModal({
+export function LiveModal({
   stock,
   sideCount,
   onClose,
