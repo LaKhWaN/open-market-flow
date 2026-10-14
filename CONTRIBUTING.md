@@ -68,8 +68,8 @@ bash scripts/smoke_compose.sh               # needs Docker
 
 ## Adding a broker adapter
 
-1. Copy `backend/src/omf/adapters/_template/` to `backend/src/omf/adapters/<broker>/` and follow the steps in
-   its `adapter.py` docstring.
+1. Copy `backend/src/omf/adapters/_template/` (a skeleton of the `MarketDataAdapter` protocol) to
+   `backend/src/omf/adapters/<broker>/` and follow the steps in its `adapter.py` docstring.
 2. Write down every endpoint, field and limit you rely on, with links to the broker's official docs, in
    `docs/setup/broker-research.md`. Do not rely on blog posts or memory.
 3. Add `backend/tests/adapters/test_<broker>_conformance.py` that runs `ALL_CHECKS` from
