@@ -10,6 +10,7 @@ import { effectiveStatus, FreshnessBadge } from "./FreshnessBadge";
 
 const LINKS = [
   { to: "/", label: "Board", end: true },
+  { to: "/flow", label: "Flow", end: false },
   { to: "/replay", label: "Replay", end: false },
   { to: "/stats", label: "Stats", end: false },
   { to: "/methodology", label: "Methodology", end: false },

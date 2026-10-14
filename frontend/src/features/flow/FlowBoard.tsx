@@ -2,8 +2,9 @@ import { memo, useMemo } from "react";
 import { cardSlots, collectorRowY, DESIGN, type CardSlot } from "./layout";
 import "./flow.css";
 import { flowSeconds, phase, useReducedMotion } from "./motion";
+import { SESSION_MINUTES } from "./session";
 import { StockCard } from "./StockCard";
-import { usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
+import { sectorLabel, usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
 import type { FlowMarket, FlowStock, SectorFlow } from "./types";
 
 interface Props {
@@ -13,7 +14,6 @@ interface Props {
   onOpen: (s: FlowStock) => void;
 }
 
-const TOP_N = 20;
 
 export function FlowBoard({ market, hovered, onHover, onOpen }: Props) {
   const C = usePalette();
@@ -53,8 +53,8 @@ export function FlowBoard({ market, hovered, onHover, onOpen }: Props) {
           onHover={onHover}
         />
       ))}
-      <ZoneLabel y={DESIGN.bullTop - 22} text={`TOP ${TOP_N} · BULLISH`} color={C.bull} />
-      <ZoneLabel y={DESIGN.bearTop - 22} text={`TOP ${TOP_N} · BEARISH`} color={C.bear} />
+      <ZoneLabel y={DESIGN.bullTop - 22} text={`TOP ${market.bullish.length} · BULLISH`} color={C.bull} />
+      <ZoneLabel y={DESIGN.bearTop - 22} text={`TOP ${market.bearish.length} · BEARISH`} color={C.bear} />
     </div>
   );
 }
@@ -71,11 +71,12 @@ function pctDomain(market: FlowMarket) {
   let hi = 0;
   for (const s of market.stocks) {
     for (const p of s.path) {
+      if (p == null) continue;
       if (p < lo) lo = p;
       if (p > hi) hi = p;
     }
   }
-  return [Math.floor(lo), Math.ceil(hi)] as const;
+  return [Math.min(-1, Math.floor(lo)), Math.max(1, Math.ceil(hi))] as const;
 }
 
 const HeaderStrip = memo(function HeaderStrip({ market }: { market: FlowMarket }) {
@@ -89,28 +90,33 @@ const HeaderStrip = memo(function HeaderStrip({ market }: { market: FlowMarket }
   const binW = 0.1;
   const stackUp = new Map<number, number>();
   const stackDown = new Map<number, number>();
-  const marks = market.stocks.map((s) => {
+  const marks = market.stocks.flatMap((s) => {
+    if (s.pct == null) return [];
     const bin = Math.round(s.pct / binW);
     const up = s.pct >= 0;
     const m = up ? stackUp : stackDown;
     const k = m.get(bin) ?? 0;
     m.set(bin, k + 1);
-    const prev = s.path[Math.max(0, s.path.length - 31)];
-    return { s, cx: x(s.pct), cy: up ? axisY - 5 - k * 5 : axisY + 5 + k * 5, from: x(prev) };
+    const prev = s.path[Math.max(0, s.path.length - 31)] ?? s.pct;
+    return [{ s, cx: x(s.pct), cy: up ? axisY - 5 - k * 5 : axisY + 5 + k * 5, from: x(prev) }];
   });
-  const best = market.sectors[0];
-  const worst = market.sectors[market.sectors.length - 1];
+  const best = market.sectors.at(0);
+  const worst = market.sectors.at(-1);
   const leaders = new Set([...market.bullish.slice(0, 3), ...market.bearish.slice(0, 3)].map((s) => s.symbol));
   return (
     <g>
-      <text x={DESIGN.sectorsX} y={34} fontSize={12} fontWeight={700} fill={C.ink} letterSpacing={1}>
-        {worst.name}
-        <tspan fill={C.bear} fontWeight={500}>{`  ${fmtPct(worst.pct)}`}</tspan>
-      </text>
-      <text x={x(best.pct)} y={34} fontSize={12} fontWeight={700} fill={C.ink} letterSpacing={1} textAnchor="middle">
-        {`↗ ${best.name}`}
-        <tspan fill={C.bull} fontWeight={500}>{`  ${fmtPct(best.pct)}`}</tspan>
-      </text>
+      {worst && (
+        <text x={DESIGN.sectorsX} y={34} fontSize={12} fontWeight={700} fill={C.ink} letterSpacing={1}>
+          {sectorLabel(worst.name)}
+          <tspan fill={worst.pct >= 0 ? C.bull : C.bear} fontWeight={500}>{`  ${fmtPct(worst.pct)}`}</tspan>
+        </text>
+      )}
+      {best && (
+        <text x={x(best.pct)} y={34} fontSize={12} fontWeight={700} fill={C.ink} letterSpacing={1} textAnchor="middle">
+          {`↗ ${sectorLabel(best.name)}`}
+          <tspan fill={best.pct >= 0 ? C.bull : C.bear} fontWeight={500}>{`  ${fmtPct(best.pct)}`}</tspan>
+        </text>
+      )}
       <line x1={x0} x2={x1} y1={axisY} y2={axisY} stroke={C.ink} strokeWidth={0.8} />
       {[-5, -2.5, 0, 2.5, 5, 7.5].map((p) => (
         <g key={p}>
@@ -138,7 +144,7 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
   const top = DESIGN.bullTop;
   const bottom = DESIGN.bearTop + DESIGN.blockH;
   const y = (p: number) => top + ((hi - p) / (hi - lo)) * (bottom - top);
-  const x = (t: number) => DESIGN.chartX + (t / (market.minutes)) * DESIGN.chartW;
+  const x = (t: number) => DESIGN.chartX + (t / SESSION_MINUTES) * DESIGN.chartW;
   const n = market.stocks.length;
   const endX = DESIGN.chartX + DESIGN.chartW;
   const leaders = new Set([...market.bullish.slice(0, 3), ...market.bearish.slice(0, 3)].map((s) => s.symbol));
@@ -160,22 +166,25 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
         </text>
       ))}
       {market.stocks.map((s, i) => {
-        const pts = s.path.filter((_, t) => t % 3 === 0 || t === s.path.length - 1);
-        const d = pts.map((p, k) => `${k ? "L" : "M"}${x(Math.min(k * 3, market.minutes)).toFixed(1)},${y(p).toFixed(1)}`).join("");
+        if (s.pct == null) return null;
+        const lastT = s.path.length - 1;
+        const d = trailD(s.path, x, y);
         const ry = collectorRowY(i, n);
+        const ex = x(lastT);
         const ey = y(s.pct);
-        const tail = `M${endX},${ey.toFixed(1)}C${endX + 26},${ey.toFixed(1)} ${DESIGN.collectorX - 22},${ry.toFixed(1)} ${DESIGN.collectorX},${ry.toFixed(1)}`;
+        const bend = Math.max(26, (DESIGN.collectorX - ex) * 0.45);
+        const tail = `M${ex.toFixed(1)},${ey.toFixed(1)}C${(ex + bend).toFixed(1)},${ey.toFixed(1)} ${DESIGN.collectorX - 22},${ry.toFixed(1)} ${DESIGN.collectorX},${ry.toFixed(1)}`;
         const lead = leaders.has(s.symbol);
         const col = dirLine(C, s.direction);
         return (
           <g key={s.symbol}>
             <path d={d} fill="none" stroke={lead ? dirColor(C, s.direction) : col} strokeWidth={lead ? 1.2 : 0.7} opacity={lead ? 0.95 : 0.32} />
             <path d={tail} fill="none" stroke={col} strokeWidth={0.5} opacity={0.3} />
-            <FlowDash d={tail} color={dirColor(C, s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.relVolume)} index={i} />
+            <FlowDash d={tail} color={dirColor(C, s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.volPace ?? 1)} index={i} />
             {lead && (
               <>
-                <circle cx={endX} cy={ey} r={2.5} fill={dirColor(C, s.direction)} />
-                <circle className="omf-flow-pulse" cx={endX} cy={ey} r={2.5} fill="none" stroke={dirColor(C, s.direction)} strokeWidth={1} />
+                <circle cx={ex} cy={ey} r={2.5} fill={dirColor(C, s.direction)} />
+                <circle className="omf-flow-pulse" cx={ex} cy={ey} r={2.5} fill="none" stroke={dirColor(C, s.direction)} strokeWidth={1} />
               </>
             )}
           </g>
@@ -191,8 +200,10 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
   const rh = DESIGN.rowH(n);
   const x0 = DESIGN.collectorX;
   const w = DESIGN.collectorW;
-  const maxVol = Math.max(...market.stocks.map((s) => s.relVolume));
-  const bullN = market.bullish.length;
+  const maxVol = Math.max(1, ...market.stocks.map((s) => s.volPace ?? 0));
+  const bullN = market.bullCount;
+  const topBull = market.bullish.length;
+  const topBear = market.bearish.length;
   const boundary = DESIGN.bullTop + bullN * rh;
   const bracket = (y0: number, y1: number, color: string, fill: string) => (
     <g>
@@ -208,11 +219,11 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
   return (
     <g>
       <line x1={x0} x2={x0} y1={DESIGN.bullTop - 8} y2={DESIGN.bearTop + DESIGN.blockH + 8} stroke={C.ink} strokeWidth={0.6} opacity={0.5} />
-      {bracket(DESIGN.bullTop, DESIGN.bullTop + TOP_N * rh, C.bull, C.bullSoft)}
-      {bracket(DESIGN.bullTop + (n - TOP_N) * rh, DESIGN.bullTop + n * rh, C.bear, C.bearSoft)}
+      {topBull > 0 && bracket(DESIGN.bullTop, DESIGN.bullTop + topBull * rh, C.bull, C.bullSoft)}
+      {topBear > 0 && bracket(DESIGN.bullTop + (n - topBear) * rh, DESIGN.bullTop + n * rh, C.bear, C.bearSoft)}
       {market.stocks.map((s, i) => {
         const y = collectorRowY(i, n);
-        const len = (s.relVolume / maxVol) * (w - 6);
+        const len = ((s.volPace ?? 0) / maxVol) * (w - 6);
         const hot = hovered === s.symbol;
         return (
           <rect
@@ -222,7 +233,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
             width={len}
             height={Math.max(rh * 0.72, 1.2)}
             fill={hot ? C.accent : dirLine(C, s.direction)}
-            opacity={hot ? 1 : i < TOP_N || i >= n - TOP_N ? 0.85 : 0.4}
+            opacity={hot ? 1 : i < topBull || i >= n - topBear ? 0.85 : 0.4}
           />
         );
       })}
@@ -230,7 +241,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
       <circle cx={x0 + w + 40} cy={boundary} r={3.5} fill={C.accent} />
       <text x={x0 - 6} y={boundary - 4} fontSize={9} fill={C.muted} textAnchor="end">{n}</text>
       <text x={x0 + w / 2} y={DESIGN.bearTop + DESIGN.blockH + 22} fontSize={8} fill={C.muted} textAnchor="middle" letterSpacing={1}>
-        REL. VOLUME
+        VOLUME PACE
       </text>
     </g>
   );
@@ -276,7 +287,7 @@ function Connectors({
         const sy = collectorRowY(rowIndex.get(stock.symbol) ?? 0, n);
         const mid = (x0 + tx) / 2;
         const d = `M${x0},${sy}C${mid},${sy} ${mid},${ty} ${tx},${ty}`;
-        const secs = flowSeconds(stock.relVolume) * (hot ? 0.5 : 1);
+        const secs = flowSeconds(stock.volPace ?? 1) * (hot ? 0.5 : 1);
         return (
           <g key={`link-${stock.direction}-${stock.symbol}`}>
             <path
@@ -307,7 +318,7 @@ function SectorPanel({ sectors }: { sectors: SectorFlow[] }) {
       {sectors.map((s) => (
         <div key={s.name}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 600, letterSpacing: 0.6 }}>
-            <span>{s.name}</span>
+            <span>{sectorLabel(s.name)}</span>
             <span style={{ color: s.pct >= 0 ? C.bull : C.bear, fontVariantNumeric: "tabular-nums" }}>{fmtPct(s.pct)}</span>
           </div>
           <div style={{ display: "flex", gap: 1, height: 7, marginTop: 3 }} aria-hidden="true">
@@ -326,9 +337,9 @@ function Counts({ market }: { market: FlowMarket }) {
   return (
     <div style={{ position: "absolute", left: DESIGN.collectorX + 10, top: 18, textAlign: "right", width: DESIGN.collectorW - 10 }}>
       <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted }}>▲ BULLISH</div>
-      <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bull }}>{market.bullish.length}</div>
+      <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bull }}>{market.bullCount}</div>
       <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted, marginTop: 6 }}>▼ BEARISH</div>
-      <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bear }}>{market.bearish.length}</div>
+      <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bear }}>{market.bearCount}</div>
     </div>
   );
 }
@@ -346,4 +357,22 @@ function FlowDash({ d, color, width, opacity, seconds, index }: { d: string; col
       style={{ animationDuration: `${seconds}s`, animationDelay: `${phase(index, seconds)}s` }}
     />
   );
+}
+
+/** Every third minute of a % path as SVG segments; nulls (no trade yet) break the line. */
+function trailD(path: (number | null)[], x: (t: number) => number, y: (p: number) => number): string {
+  let d = "";
+  let pen = false;
+  const last = path.length - 1;
+  for (let t = 0; t <= last; t++) {
+    const p = path[t];
+    if (p == null) {
+      pen = false;
+      continue;
+    }
+    if (pen && t % 3 !== 0 && t !== last) continue;
+    d += `${pen ? "L" : "M"}${x(t).toFixed(1)},${y(p).toFixed(1)}`;
+    pen = true;
+  }
+  return d;
 }

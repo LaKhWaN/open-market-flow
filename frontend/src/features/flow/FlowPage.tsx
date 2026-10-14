@@ -1,29 +1,118 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
+import { useStream } from "../../stream/StreamContext";
 import { FlowBoard } from "./FlowBoard";
+import { withDetail } from "./fromApi";
 import { DESIGN } from "./layout";
 import { generateMockMarket } from "./mock";
 import { StockModal } from "./StockModal";
-import { DARK, LIGHT, MONO, PaletteContext } from "./theme";
+import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
 import { loadPref, nextPref, resolveTheme, savePref, type ThemePref, useSystemDark } from "./themePref";
-import type { FlowStock } from "./types";
+import type { FlowMarket, FlowStock } from "./types";
+import { useFlowMarket, useMinuteDetail } from "./useFlowMarket";
 
-/** Full-bleed flow board on synthetic data (mockup; not wired to the backend yet). */
+/** Full-bleed flow board. Live data from the stream; `?mock=1` shows a synthetic day instead. */
 export function FlowPage() {
+  const [params] = useSearchParams();
+  return params.get("mock") === "1" ? <MockFlow /> : <LiveFlow />;
+}
+
+function MockFlow() {
   const [seed, setSeed] = useState(20261014);
   const market = useMemo(() => generateMockMarket(seed), [seed]);
+  return (
+    <FlowShell
+      market={market}
+      badge={{ text: "MOCK DATA", tone: "amber" }}
+      actions={(btn) => (
+        <button type="button" onClick={() => setSeed((s) => s + 1)} style={btn}>
+          New random day
+        </button>
+      )}
+      modal={(stock, sideCount, close) => <StockModal stock={stock} sideCount={sideCount} onClose={close} mock />}
+    />
+  );
+}
+
+function LiveFlow() {
+  const { snapshot, status, source, offline, error: streamError } = useStream();
+  const { market, error, sessionOpen } = useFlowMarket(source, snapshot);
+  const shown = effectiveStatus(status, offline);
+  const text = freshnessText(shown);
+  const tone: Tone = shown?.freshness === "LIVE" ? "bull" : shown?.freshness === "STALE" ? "amber" : "muted";
+  let empty = "Loading the board…";
+  if (!snapshot) {
+    empty =
+      source === "live"
+        ? "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed."
+        : "No replay running. Start one from the Replay page.";
+  }
+  return (
+    <FlowShell
+      market={snapshot ? market : null}
+      empty={empty}
+      error={error ?? streamError}
+      badge={{ text, tone }}
+      modal={(stock, sideCount, close) => (
+        <LiveModal stock={stock} sideCount={sideCount} onClose={close} source={source} asOf={snapshot?.as_of ?? null} sessionOpen={sessionOpen} />
+      )}
+    />
+  );
+}
+
+/** Popup for a live stock; cards without a chart fetch their detail when opened. */
+function LiveModal({
+  stock,
+  sideCount,
+  onClose,
+  source,
+  asOf,
+  sessionOpen,
+}: {
+  stock: FlowStock;
+  sideCount: number;
+  onClose: () => void;
+  source: "live" | "replay";
+  asOf: string | null;
+  sessionOpen: string | null;
+}) {
+  const needs = stock.candles.length === 0 && stock.why.length === 0;
+  const { data, loading } = useMinuteDetail(needs ? stock.symbol : null, source, asOf);
+  const full = data && sessionOpen ? withDetail(stock, data, sessionOpen) : stock;
+  return <StockModal stock={full} sideCount={sideCount} onClose={onClose} loading={loading} why={full.why} />;
+}
+
+type Tone = "bull" | "amber" | "muted";
+type ButtonStyle = Record<string, string | number>;
+
+function FlowShell({
+  market,
+  empty = "",
+  error = null,
+  badge,
+  actions,
+  modal,
+}: {
+  market: FlowMarket | null;
+  empty?: string;
+  error?: string | null;
+  badge: { text: string; tone: Tone };
+  actions?: (btn: ButtonStyle) => ReactNode;
+  modal: (stock: FlowStock, sideCount: number, close: () => void) => ReactNode;
+}) {
   const [hovered, setHovered] = useState<string | null>(null);
-  const [open, setOpen] = useState<FlowStock | null>(null);
+  const [openSymbol, setOpenSymbol] = useState<string | null>(null);
   const [fit, setFit] = useState(true);
   const [pref, setPref] = useState<ThemePref>(loadPref);
   const theme = resolveTheme(pref, useSystemDark());
-  const C = theme === "dark" ? DARK : LIGHT;
+  const C: Palette = theme === "dark" ? DARK : LIGHT;
   const cycleTheme = () => {
     const next = nextPref(pref);
     setPref(next);
     savePref(next);
   };
-  const btn = { border: `1px solid ${C.grid}`, background: C.card, color: C.ink, padding: "3px 10px", borderRadius: 4, cursor: "pointer", fontFamily: "inherit", fontSize: 11 } as const;
+  const btn: ButtonStyle = { border: `1px solid ${C.grid}`, background: C.card, color: C.ink, padding: "3px 10px", borderRadius: 4, cursor: "pointer", fontFamily: "inherit", fontSize: 11 };
   const host = useRef<HTMLDivElement>(null);
   const [hostW, setHostW] = useState(DESIGN.width);
 
@@ -36,39 +125,55 @@ export function FlowPage() {
   }, []);
 
   const scale = fit ? Math.min(1, hostW / DESIGN.width) : 1;
-  const close = useCallback(() => setOpen(null), []);
-  const sideCount = open ? (open.direction === "bullish" ? market.bullish.length : market.bearish.length) : 0;
+  const close = useCallback(() => setOpenSymbol(null), []);
+  const onOpen = useCallback((s: FlowStock) => setOpenSymbol(s.symbol), []);
+  // Follow the open stock across minutes: the popup always shows the current minute's numbers.
+  const open = openSymbol && market ? (market.stocks.find((s) => s.symbol === openSymbol) ?? null) : null;
+  const sideCount = open && market ? (open.direction === "bearish" ? market.bearCount : market.bullCount) : 0;
+  const toneColor = badge.tone === "bull" ? C.bull : badge.tone === "amber" ? C.amber : C.muted;
 
   return (
     <PaletteContext.Provider value={C}>
-    <div data-flow-theme={theme} style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: MONO, colorScheme: theme }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 16px", borderBottom: `1px solid ${C.grid}`, fontSize: 11 }}>
-        <Link to="/" style={{ fontWeight: 700, letterSpacing: 1, color: C.ink, textDecoration: "none" }}>
-          OPEN MARKET FLOW
-        </Link>
-        <span style={{ background: C.amber, color: theme === "dark" ? C.paper : "white", padding: "1px 6px", borderRadius: 3, fontWeight: 700, letterSpacing: 1 }}>MOCK DATA</span>
-        <span style={{ color: C.muted }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>
-        <span style={{ flex: 1 }} />
-        <button type="button" onClick={() => setSeed((s) => s + 1)} style={btn}>
-          New random day
-        </button>
-        <button type="button" onClick={cycleTheme} style={btn} title="Theme: follows your system until you pick one">
-          {`Theme: ${pref === "system" ? `System (${theme})` : pref === "light" ? "Light" : "Dark"}`}
-        </button>
-        <button type="button" onClick={() => setFit((f) => !f)} style={btn} aria-pressed={fit}>
-          {fit ? "Actual size" : "Fit to width"}
-        </button>
-      </header>
-      <div ref={host} style={{ overflow: fit ? "hidden" : "auto" }}>
-        <div style={{ width: DESIGN.width * scale, height: DESIGN.height * scale }}>
-          <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0", width: DESIGN.width }}>
-            <FlowBoard market={market} hovered={hovered} onHover={setHovered} onOpen={setOpen} />
-          </div>
+      <div data-flow-theme={theme} style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: MONO, colorScheme: theme }}>
+        <header style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "8px 16px", borderBottom: `1px solid ${C.grid}`, fontSize: 11 }}>
+          <Link to="/" style={{ fontWeight: 700, letterSpacing: 1, color: C.ink, textDecoration: "none" }}>
+            OPEN MARKET FLOW
+          </Link>
+          <span
+            role="status"
+            aria-label={`Data freshness: ${badge.text}`}
+            style={{ background: toneColor, color: theme === "dark" ? C.paper : "white", padding: "1px 6px", borderRadius: 3, fontWeight: 700, letterSpacing: 1 }}
+          >
+            {badge.text}
+          </span>
+          {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>}
+          <span style={{ flex: 1 }} />
+          {actions?.(btn)}
+          <button type="button" onClick={cycleTheme} style={btn} title="Theme: follows your system until you pick one">
+            {`Theme: ${pref === "system" ? `System (${theme})` : pref === "light" ? "Light" : "Dark"}`}
+          </button>
+          <button type="button" onClick={() => setFit((f) => !f)} style={btn} aria-pressed={fit}>
+            {fit ? "Actual size" : "Fit to width"}
+          </button>
+        </header>
+        {error && (
+          <p role="alert" style={{ margin: "8px 16px", padding: "6px 10px", border: `1px solid ${C.amber}`, color: C.ink, fontSize: 12, borderRadius: 4 }}>
+            {`Could not load the board: ${error}`}
+          </p>
+        )}
+        <div ref={host} style={{ overflow: fit ? "hidden" : "auto" }}>
+          {market ? (
+            <div style={{ width: DESIGN.width * scale, height: DESIGN.height * scale }}>
+              <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0", width: DESIGN.width }}>
+                <FlowBoard market={market} hovered={hovered} onHover={setHovered} onOpen={onOpen} />
+              </div>
+            </div>
+          ) : (
+            <p style={{ margin: 24, padding: 24, border: `1px solid ${C.grid}`, borderRadius: 8, textAlign: "center", color: C.muted, fontSize: 13 }}>{empty}</p>
+          )}
         </div>
+        {open && modal(open, sideCount, close)}
       </div>
-      {open && <StockModal stock={open} sideCount={sideCount} onClose={close} />}
-    </div>
     </PaletteContext.Provider>
   );
 }
-

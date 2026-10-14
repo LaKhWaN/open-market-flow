@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardSlot } from "./layout";
 import { MiniChart, RangeBar, VolumeProfile } from "./MiniChart";
-import { usePalette, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtQty, fmtSigned, initials, rankLabel } from "./theme";
+import { sectorLabel, usePalette, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtSigned, initials, rankLabel } from "./theme";
 import type { FlowStock } from "./types";
 
 interface Props {
@@ -87,7 +87,8 @@ function Logo({ symbol, color, size }: { symbol: string; color: string; size: nu
   );
 }
 
-export function Dots({ score, color }: { score: number; color: string }) {
+export function Dots({ score, color }: { score: number | null; color: string }) {
+  if (score == null) return null;
   const filled = Math.max(1, Math.min(5, Math.round((score - 50) / 10)));
   return (
     <span aria-label={`score ${score}`} style={{ letterSpacing: 1, color, fontSize: 9 }}>
@@ -128,7 +129,9 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
       </div>
       {showBuildup && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 8, letterSpacing: 0.6 }}>
-          <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
+          {stock.buildup && (
+            <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
+          )}
           {big && <Dots score={stock.score} color={color} />}
         </div>
       )}
@@ -175,7 +178,7 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
             <Logo symbol={stock.symbol} color={color} size={28} />
             <div style={{ minWidth: 0 }}>
               <Symbol size={20}>{stock.symbol}</Symbol>
-              <div style={{ fontSize: 8, color: C.muted, letterSpacing: 0.5 }}>{`${stock.name} · ${stock.sector}`}</div>
+              <div style={{ fontSize: 8, color: C.muted, letterSpacing: 0.5 }}>{`${stock.name} · ${sectorLabel(stock.sector)}`}</div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -186,7 +189,7 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
               style={{ width: 24, height: 24, borderRadius: 12, border: `1.5px solid ${color}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color }}
               title="Score"
             >
-              {stock.score}
+              {stock.score == null ? "—" : Math.round(stock.score)}
             </span>
             <Dots score={stock.score} color={color} />
           </div>
@@ -194,20 +197,24 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
           <div style={{ fontSize: 10, fontVariantNumeric: "tabular-nums", display: "flex", gap: 6, alignItems: "baseline" }}>
             <span style={{ fontWeight: 600 }}>{`₹${fmtPrice(stock.price)}`}</span>
             <span style={{ color: C.muted }}>{fmtSigned(stock.change)}</span>
-            <span style={{ border: `1px solid ${C.grid}`, padding: "0 3px", fontSize: 8 }}>{`P${stock.percentile.toFixed(1)}`}</span>
+            {stock.percentile != null && (
+              <span style={{ border: `1px solid ${C.grid}`, padding: "0 3px", fontSize: 8 }}>{`P${stock.percentile.toFixed(1)}`}</span>
+            )}
           </div>
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ fontSize: 8, display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600, letterSpacing: 0.6 }}>{stock.buildup}</span>
-            <span style={{ color: C.muted }}>{`OI ${fmtPct(stock.oiPct)} · Δ ${fmtQty(stock.oiDelta)}`}</span>
+            {stock.buildup && (
+              <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600, letterSpacing: 0.6 }}>{stock.buildup}</span>
+            )}
+            {stock.oiPct != null && <span style={{ color: C.muted }}>{`OI ${fmtPct(stock.oiPct)} · FUT ${fmtPct(stock.futPct)}`}</span>}
           </div>
           <MiniChart stock={stock} width={chartW} height={chartH} fontSize={8} />
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr 1fr 1fr", gap: 6, marginTop: 4 }}>
         <Level label="SUPPORT 1" value={fmtPrice(stock.s1)} color={C.amber} size={11} />
-        <Level label="ZONE" value={`${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}`} size={11} />
+        <Level label="ZONE" value={stock.zone ? `${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}` : "—"} size={11} />
         <Level label="RESISTANCE 1" value={fmtPrice(stock.r1)} size={11} />
         <Level label="RESISTANCE 2" value={fmtPrice(stock.r2)} size={11} />
       </div>
@@ -219,13 +226,18 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
 /** Where the price sits between S2 and R2, with the zone marked. */
 function PositionBar({ stock }: { stock: FlowStock }) {
   const C = usePalette();
-  const span = stock.r2 - stock.s2 || 1;
-  const at = (p: number) => `${Math.min(100, Math.max(0, ((p - stock.s2) / span) * 100))}%`;
+  const lo = stock.s2 ?? stock.s1 ?? stock.dayLow;
+  const hi = stock.r2 ?? stock.r1 ?? stock.dayHigh;
+  if (lo == null || hi == null) return null;
+  const span = hi - lo || 1;
+  const at = (p: number) => `${Math.min(100, Math.max(0, ((p - lo) / span) * 100))}%`;
   const color = dirColor(C, stock.direction);
   return (
     <div style={{ position: "relative", height: 6, marginTop: 4 }} aria-hidden="true">
       <div style={{ position: "absolute", inset: "2px 0", background: `linear-gradient(90deg, ${C.amber} 0%, ${C.grid} 35%, ${dirMid(C, stock.direction)} 100%)`, borderRadius: 2 }} />
-      <div style={{ position: "absolute", left: at(stock.zone[0]), right: `calc(100% - ${at(stock.zone[1])})`, top: 0, bottom: 0, background: color, opacity: 0.35 }} />
+      {stock.zone && (
+        <div style={{ position: "absolute", left: at(stock.zone[0]), right: `calc(100% - ${at(stock.zone[1])})`, top: 0, bottom: 0, background: color, opacity: 0.35 }} />
+      )}
       <div style={{ position: "absolute", left: at(stock.price), top: -1, width: 2, height: 8, background: C.ink }} />
     </div>
   );

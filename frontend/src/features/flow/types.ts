@@ -1,12 +1,13 @@
-// View model for the flow board. Shaped so the live snapshot can be mapped onto it later;
-// for now `mock.ts` fills it with synthetic data.
+// View model for the flow board. `fromApi.ts` maps /api/snapshot + /api/flow (+ stock detail for
+// the cards that draw a chart) onto it; `mock.ts` fills it with synthetic data for ?mock=1.
 
-export type Direction = "bullish" | "bearish";
+/** Card side. Stocks off the boards (choppy / no signal) are "neutral". */
+export type Direction = "bullish" | "bearish" | "neutral";
 
 export type Buildup = "LONG BUILD-UP" | "SHORT COVERING" | "SHORT BUILD-UP" | "LONG UNWINDING";
 
 export interface Candle {
-  /** Minute index from 09:15 (0) of the candle's open. */
+  /** Minute index from the session open (0 = 09:15) of the candle's open. */
   t: number;
   o: number;
   h: number;
@@ -16,7 +17,7 @@ export interface Candle {
 
 export interface ProfileBin {
   price: number;
-  /** Volume traded in up-ticks / down-ticks at this price band (arbitrary units). */
+  /** Volume in up / down candles at this price band. */
   up: number;
   down: number;
 }
@@ -26,32 +27,37 @@ export interface FlowStock {
   name: string;
   sector: string;
   direction: Direction;
-  /** 1 = strongest on its side. */
+  /** 1 = strongest on its side; 0 when not on a board. */
   rank: number;
-  /** 0-100 strength score. */
-  score: number;
-  /** Percentile within the whole universe, e.g. 99.8. */
-  percentile: number;
-  prevClose: number;
+  /** 0-100 quality score; null when the engine gave none. */
+  score: number | null;
+  /** Percentile by signed strength within the universe, e.g. 99.8. */
+  percentile: number | null;
+  prevClose: number | null;
   price: number;
-  change: number;
-  pct: number;
-  /** % change from the previous close, one point per minute from 09:15. */
-  path: number[];
-  /** 5-minute candles. */
+  change: number | null;
+  pct: number | null;
+  /** % change from the previous close at each finished minute; null before the first trade. */
+  path: (number | null)[];
+  dayLow: number | null;
+  dayHigh: number | null;
+  /** 5-minute candles; empty until the stock's detail is loaded. */
   candles: Candle[];
-  vwap: number[];
-  /** Relative volume vs. the 20-day average for the same time of day. */
-  relVolume: number;
-  oiPct: number;
-  oiDelta: number;
-  buildup: Buildup;
-  zone: [number, number];
-  s1: number;
-  s2: number;
-  r1: number;
-  r2: number;
+  vwap: { t: number; v: number }[];
+  vwapNow: number | null;
+  /** Recent volume per minute vs. the session-so-far average. */
+  volPace: number | null;
+  oiPct: number | null;
+  futPct: number | null;
+  buildup: Buildup | null;
+  zone: [number, number] | null;
+  s1: number | null;
+  s2: number | null;
+  r1: number | null;
+  r2: number | null;
   profile: ProfileBin[];
+  /** Plain-language reasons from the engine ("why it's here"); empty until detail is loaded. */
+  why: string[];
 }
 
 export interface SectorFlow {
@@ -62,10 +68,14 @@ export interface SectorFlow {
 }
 
 export interface FlowMarket {
+  /** "HH:MM" IST of the evaluated minute. */
   asOf: string;
   minutes: number;
+  /** Strongest up-move first, strongest down-move last (collector order). */
   stocks: FlowStock[];
   bullish: FlowStock[];
   bearish: FlowStock[];
+  bullCount: number;
+  bearCount: number;
   sectors: SectorFlow[];
 }

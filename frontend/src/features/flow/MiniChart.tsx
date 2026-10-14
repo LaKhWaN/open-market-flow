@@ -1,3 +1,4 @@
+import { SESSION_MINUTES } from "./session";
 import { usePalette, dirColor, dirMid, dirSoft, fmtPrice, minuteLabel } from "./theme";
 import type { FlowStock } from "./types";
 
@@ -5,7 +6,7 @@ interface Props {
   stock: FlowStock;
   width: number;
   height: number;
-  /** Draw S/R/zone labels on the right edge. */
+  /** Draw level/zone labels on the right edge. */
   labels?: boolean;
   /** Draw a time axis under the plot. */
   axis?: boolean;
@@ -13,57 +14,83 @@ interface Props {
   fontSize?: number;
 }
 
-/** Intraday price chart with the order-block zone, VWAP and support/resistance levels. */
+/** Path as SVG "M/L" segments; a null point breaks the line. */
+function pathD(values: (number | null)[], x: (t: number) => number, y: (v: number) => number): string {
+  let d = "";
+  let pen = false;
+  values.forEach((v, t) => {
+    if (v == null) {
+      pen = false;
+      return;
+    }
+    d += `${pen ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`;
+    pen = true;
+  });
+  return d;
+}
+
+/**
+ * Intraday price chart: candles (or the % path as a line when no candles are loaded), the active
+ * order-block zone, VWAP and reference levels. The x axis is the whole session, so a live chart fills
+ * in from the left as the day goes on.
+ */
 export function MiniChart({ stock, width, height, labels = true, axis = false, candles = true, fontSize = 9 }: Props) {
   const C = usePalette();
   const axisH = axis ? fontSize + 8 : 0;
   const plotH = height - axisH;
   const padR = labels ? fontSize * 7.5 : 4;
   const plotW = width - padR;
-  const n = stock.path.length - 1;
-  const lo = Math.min(stock.s2, ...stock.candles.map((c) => c.l));
-  const hi = Math.max(stock.r2, ...stock.candles.map((c) => c.h));
-  const pad = (hi - lo) * 0.06;
-  const y = (p: number) => 3 + ((hi + pad - p) / (hi - lo + 2 * pad)) * (plotH - 6);
-  const x = (t: number) => (t / n) * plotW;
+  const prev = stock.prevClose;
+  const prices = stock.path.map((p) => (p == null || !prev ? null : prev * (1 + p / 100)));
+  const levelValues = [stock.s2, stock.s1, stock.r1, stock.r2, stock.zone?.[0], stock.zone?.[1]].filter((v): v is number => v != null);
+  const known = [...prices.filter((v): v is number => v != null), ...stock.candles.flatMap((c) => [c.l, c.h]), ...levelValues, stock.price];
+  const lo = Math.min(...known);
+  const hi = Math.max(...known);
+  const pad = (hi - lo || hi * 0.01 || 1) * 0.06;
+  const y = (p: number) => 3 + ((hi + pad - p) / (hi - lo + 2 * pad || 1)) * (plotH - 6);
+  const x = (t: number) => (t / SESSION_MINUTES) * plotW;
   const color = dirColor(C, stock.direction);
-  const px = (pct: number) => stock.prevClose * (1 + pct / 100);
+  const lastT = Math.max(stock.path.length - 1, 0);
 
-  const line = stock.path.map((p, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(px(p)).toFixed(1)}`).join("");
-  const area = `${line}L${plotW},${plotH}L0,${plotH}Z`;
-  const vwap = stock.vwap.filter((_, t) => t % 3 === 0).map((v, i) => `${i ? "L" : "M"}${x(i * 3).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const zoneStart = Math.round(n * 0.35);
-  const cw = Math.max(1, (plotW / stock.candles.length) * 0.6);
+  const line = pathD(prices, x, y);
+  const firstT = prices.findIndex((v) => v != null);
+  const area = line && firstT >= 0 ? `${line}L${x(lastT)},${plotH}L${x(firstT)},${plotH}Z` : "";
+  const vwap = stock.vwap.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  const zoneStart = Math.round(lastT * 0.35);
+  const cw = Math.max(1, (plotW / (SESSION_MINUTES / 5)) * 0.6);
+  const drawCandles = candles && stock.candles.length > 0;
 
   const levels = [
-    { key: "R2", v: stock.r2, c: C.muted },
-    { key: "R1", v: stock.r1, c: C.muted },
+    { key: "R2", v: stock.r2, c: C.ink },
+    { key: "R1", v: stock.r1, c: C.ink },
     { key: "S1", v: stock.s1, c: C.amber },
     { key: "S2", v: stock.s2, c: C.amber },
-  ];
+  ].filter((l): l is { key: string; v: number; c: string } => l.v != null);
+  const tags = stock.zone ? [...levels, { key: "Z", v: stock.zone[1], c: C.ink }] : levels;
 
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
-      <path d={area} fill={dirSoft(C, stock.direction)} opacity={0.9} />
+      {area && <path d={area} fill={dirSoft(C, stock.direction)} opacity={0.9} />}
       {levels.map((l) => (
-        <line key={l.key} x1={0} x2={plotW} y1={y(l.v)} y2={y(l.v)} stroke={l.c} strokeWidth={0.6} strokeDasharray="3 3" opacity={0.7} />
+        <line key={l.key} x1={0} x2={plotW} y1={y(l.v)} y2={y(l.v)} stroke={l.c === C.amber ? C.amber : C.muted} strokeWidth={0.6} strokeDasharray="3 3" opacity={0.7} />
       ))}
-      <rect
-        x={x(zoneStart)}
-        width={plotW - x(zoneStart)}
-        y={y(stock.zone[1])}
-        height={Math.max(2, y(stock.zone[0]) - y(stock.zone[1]))}
-        fill={dirMid(C, stock.direction)}
-        opacity={0.55}
-        stroke={color}
-        strokeWidth={0.6}
-      />
-      <path d={vwap} fill="none" stroke={C.ink} strokeWidth={0.7} strokeDasharray="1.5 2" opacity={0.55} />
-      {candles ? (
+      {stock.zone && (
+        <rect
+          x={x(zoneStart)}
+          width={Math.max(4, x(lastT) - x(zoneStart))}
+          y={y(stock.zone[1])}
+          height={Math.max(2, y(stock.zone[0]) - y(stock.zone[1]))}
+          fill={dirMid(C, stock.direction)}
+          opacity={0.55}
+          stroke={color}
+          strokeWidth={0.6}
+        />
+      )}
+      {vwap && <path d={vwap} fill="none" stroke={C.ink} strokeWidth={0.7} strokeDasharray="1.5 2" opacity={0.55} />}
+      {drawCandles ? (
         stock.candles.map((c) => {
           const cx = x(c.t + 2.5);
-          const up = c.c >= c.o;
-          const col = up ? C.bull : C.bear;
+          const col = c.c >= c.o ? C.bull : C.bear;
           return (
             <g key={c.t}>
               <line x1={cx} x2={cx} y1={y(c.h)} y2={y(c.l)} stroke={col} strokeWidth={0.6} />
@@ -74,15 +101,15 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
       ) : (
         <path d={line} fill="none" stroke={color} strokeWidth={1.1} />
       )}
-      <circle cx={x(n)} cy={y(stock.price)} r={fontSize * 0.45} fill={C.card} stroke={color} strokeWidth={1.4} />
+      {prices.some((v) => v != null) && <circle cx={x(lastT)} cy={y(stock.price)} r={fontSize * 0.45} fill={C.card} stroke={color} strokeWidth={1.4} />}
       {labels && (
         <g fontSize={fontSize} fontFamily="inherit">
           {spreadLabels(
-            [...levels.slice(0, 2), { key: "Z", v: stock.zone[1], c: C.ink }, ...levels.slice(2)].map((l) => ({ ...l, y: y(l.v) })),
+            tags.map((l) => ({ ...l, y: y(l.v) })),
             fontSize + 1.5,
             plotH,
           ).map((l) => (
-            <text key={l.key} x={plotW + 4} y={l.y + fontSize * 0.35} fill={l.c === C.muted ? C.ink : l.c}>
+            <text key={l.key} x={plotW + 4} y={l.y + fontSize * 0.35} fill={l.c}>
               {`${l.key} ${fmtPrice(l.v)}`}
             </text>
           ))}
@@ -114,20 +141,22 @@ function spreadLabels<T extends { y: number }>(labels: T[], gap: number, height:
 /** Horizontal volume-at-price bars, price on the vertical axis (high at the top). */
 export function VolumeProfile({ stock, width, height, bins }: { stock: FlowStock; width: number; height: number; bins?: number }) {
   const C = usePalette();
+  if (stock.profile.length === 0) return <svg width={width} height={height} aria-hidden="true" />;
   const src = [...stock.profile].reverse();
   const step = bins ? Math.ceil(src.length / bins) : 1;
-  const rows: { up: number; down: number; price: number }[] = [];
+  const rows: { up: number; down: number }[] = [];
   for (let i = 0; i < src.length; i += step) {
     const chunk = src.slice(i, i + step);
-    rows.push({ up: chunk.reduce((a, b) => a + b.up, 0), down: chunk.reduce((a, b) => a + b.down, 0), price: chunk[0].price });
+    rows.push({ up: chunk.reduce((a, b) => a + b.up, 0), down: chunk.reduce((a, b) => a + b.down, 0) });
   }
   const max = Math.max(...rows.map((r) => r.up + r.down), 1);
   const rh = height / rows.length;
   const lo = stock.profile[0].price;
   const hi = stock.profile[stock.profile.length - 1].price;
-  const priceY = ((hi - stock.price) / (hi - lo || 1)) * height;
-  const [bullC, bearC] = stock.direction === "bullish" ? [C.bullLine, C.bearMid] : [C.bullMid, C.bearLine];
-  const lead = stock.direction === "bullish" ? "up" : "down";
+  const priceY = Math.min(height, Math.max(0, ((hi - stock.price) / (hi - lo || 1)) * height));
+  const bullish = stock.direction !== "bearish";
+  const [bullC, bearC] = bullish ? [C.bullLine, C.bearMid] : [C.bullMid, C.bearLine];
+  const lead = bullish ? "up" : "down";
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" style={{ display: "block" }}>
       {rows.map((r, i) => {
@@ -145,17 +174,19 @@ export function VolumeProfile({ stock, width, height, bins }: { stock: FlowStock
   );
 }
 
-/** Day low..high strip with the zone and the current price marked. */
+/** Day low..high strip with the zone (when known) and the current price marked. */
 export function RangeBar({ stock, width }: { stock: FlowStock; width: number }) {
   const C = usePalette();
-  const lo = Math.min(...stock.candles.map((c) => c.l));
-  const hi = Math.max(...stock.candles.map((c) => c.h));
+  const lo = stock.dayLow ?? stock.price;
+  const hi = stock.dayHigh ?? stock.price;
   const x = (p: number) => Math.min(width, Math.max(0, ((p - lo) / (hi - lo || 1)) * width));
   const color = dirColor(C, stock.direction);
   return (
     <svg width={width} height={10} aria-hidden="true" style={{ display: "block" }}>
       <rect x={0} y={4} width={width} height={2} fill={dirMid(C, stock.direction)} />
-      <rect x={x(stock.zone[0])} y={1.5} width={Math.max(2, x(stock.zone[1]) - x(stock.zone[0]))} height={7} fill={color} opacity={0.35} />
+      {stock.zone && (
+        <rect x={x(stock.zone[0])} y={1.5} width={Math.max(2, x(stock.zone[1]) - x(stock.zone[0]))} height={7} fill={color} opacity={0.35} />
+      )}
       <rect x={x(stock.price) - 1} y={0} width={2.2} height={10} fill={color} />
     </svg>
   );

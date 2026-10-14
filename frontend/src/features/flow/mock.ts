@@ -2,7 +2,9 @@
 import type { Buildup, Candle, FlowMarket, FlowStock, ProfileBin, SectorFlow } from "./types";
 import { MOCK_UNIVERSE } from "./universe";
 
-export const SESSION_MINUTES = 375; // 09:15 -> 15:30
+import { SESSION_MINUTES } from "./session";
+
+export { SESSION_MINUTES };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -34,7 +36,8 @@ function titleCase(symbol: string) {
   return symbol.charAt(0) + symbol.slice(1).toLowerCase();
 }
 
-interface Draft extends Omit<FlowStock, "direction" | "rank" | "score" | "percentile"> {
+interface Draft extends Omit<FlowStock, "direction" | "rank" | "score" | "percentile" | "pct"> {
+  pct: number;
   strength: number;
 }
 
@@ -70,13 +73,13 @@ function makeStock(symbol: string, sector: string, sectorBias: number, rand: () 
     const w = 1 + 2.5 * Math.pow((t - n / 2) / (n / 2), 2);
     pv += px(p) * w;
     vol += w;
-    return pv / vol;
+    return { t, v: pv / vol };
   });
 
   const price = px(final);
   const relVolume = Math.exp(normal() * 0.45 + 0.25);
   const oiPct = (rand() < 0.72 ? 1 : -1) * (1 + Math.abs(normal()) * 7);
-  const oiDelta = oiPct * (2000 + rand() * 12000);
+  const futPct = final + normal() * 0.15;
   const bull = final >= 0;
   const d = price * 0.001;
 
@@ -110,9 +113,12 @@ function makeStock(symbol: string, sector: string, sectorBias: number, rand: () 
     path,
     candles,
     vwap,
-    relVolume,
+    vwapNow: vwap[n].v,
+    volPace: relVolume,
     oiPct,
-    oiDelta,
+    futPct,
+    dayLow: lo,
+    dayHigh: hi,
     buildup: buildup(final, oiPct),
     zone,
     s1,
@@ -120,11 +126,12 @@ function makeStock(symbol: string, sector: string, sectorBias: number, rand: () 
     r1,
     r2,
     profile,
+    why: [],
     strength: Math.abs(final) * (0.75 + 0.25 * Math.min(relVolume, 3)),
   };
 }
 
-function rankSide(drafts: Draft[], direction: FlowStock["direction"], total: number, universeRank: Map<Draft, number>): FlowStock[] {
+function rankSide(drafts: Draft[], direction: "bullish" | "bearish", total: number, universeRank: Map<Draft, number>): FlowStock[] {
   const sorted = [...drafts].sort((a, b) => b.strength - a.strength);
   return sorted.map(({ strength: _strength, ...d }, i) => ({
     ...d,
@@ -151,14 +158,23 @@ export function generateMockMarket(seed = 20261014): FlowMarket {
   const bearishDrafts = drafts.filter((d) => d.pct < 0);
   const bearish = rankSide(bearishDrafts, "bearish", drafts.length, universeRank).map((s) => ({
     ...s,
-    percentile: Math.round((100 - s.percentile) * 10) / 10,
+    percentile: Math.round((100 - (s.percentile ?? 0)) * 10) / 10,
   }));
 
   const groups = new Map<string, number[]>();
-  for (const s of [...bullish, ...bearish]) groups.set(s.sector, [...(groups.get(s.sector) ?? []), s.pct]);
+  for (const s of [...bullish, ...bearish]) groups.set(s.sector, [...(groups.get(s.sector) ?? []), s.pct ?? 0]);
   const sectors: SectorFlow[] = [...groups.entries()]
     .map(([name, members]) => ({ name, pct: members.reduce((a, b) => a + b, 0) / members.length, members: members.sort((a, b) => b - a) }))
     .sort((a, b) => b.pct - a.pct);
 
-  return { asOf: "15:30", minutes: SESSION_MINUTES, stocks: [...bullish, ...[...bearish].reverse()], bullish, bearish, sectors };
+  return {
+    asOf: "15:30",
+    minutes: SESSION_MINUTES,
+    stocks: [...bullish, ...[...bearish].reverse()],
+    bullish: bullish.slice(0, 20),
+    bearish: bearish.slice(0, 20),
+    bullCount: bullish.length,
+    bearCount: bearish.length,
+    sectors,
+  };
 }

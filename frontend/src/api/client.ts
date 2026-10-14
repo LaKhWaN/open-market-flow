@@ -1,5 +1,6 @@
 import type {
   AuthStatusOut,
+  FlowSnapshot,
   MarketSnapshot,
   MethodologyOut,
   ReplayControlBody,
@@ -54,6 +55,14 @@ export const api = {
   snapshot: (source: Source) => getJson<MarketSnapshot>(`/api/snapshot?source=${source}`),
   stock: (symbol: string, source: Source, signal?: AbortSignal) =>
     getJson<StockDetail>(`/api/stocks/${encodeURIComponent(symbol)}?source=${source}`, signal),
+  flow: (source: Source, asOf: string, signal?: AbortSignal) =>
+    getJson<FlowSnapshot>(`/api/flow?source=${source}&as_of=${encodeURIComponent(asOf)}`, signal),
+  /** Stock detail at one evaluated minute, 5-minute candles only. */
+  stockAt: (symbol: string, source: Source, asOf: string, signal?: AbortSignal) =>
+    getJson<StockDetail>(
+      `/api/stocks/${encodeURIComponent(symbol)}?source=${source}&as_of=${encodeURIComponent(asOf)}&interval=5m`,
+      signal,
+    ),
   universe: () => getJson<UniverseOut[]>("/api/universe"),
   methodology: () => getJson<MethodologyOut>("/api/methodology"),
   replaySessions: () => getJson<ReplaySessionOut[]>("/api/replay/sessions"),

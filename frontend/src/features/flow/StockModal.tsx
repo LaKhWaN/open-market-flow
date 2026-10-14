@@ -1,16 +1,21 @@
 import { useEffect, useRef } from "react";
 import { MiniChart } from "./MiniChart";
 import { Dots } from "./StockCard";
-import { usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtQty, fmtSigned, initials } from "./theme";
+import { sectorLabel, usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtSigned, initials } from "./theme";
 import type { FlowStock } from "./types";
 
 interface Props {
   stock: FlowStock;
   sideCount: number;
   onClose: () => void;
+  /** Chart data for this stock is still being fetched. */
+  loading?: boolean;
+  /** Plain-language reasons from the engine ("why it's here"). */
+  why?: string[];
+  mock?: boolean;
 }
 
-export function StockModal({ stock, sideCount, onClose }: Props) {
+export function StockModal({ stock, sideCount, onClose, loading = false, why = [], mock = false }: Props) {
   const C = usePalette();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -23,13 +28,15 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
   }, [onClose]);
 
   const color = dirColor(C, stock.direction);
-  const vwapNow = stock.vwap[stock.vwap.length - 1];
+  const vwapNow = stock.vwapNow;
+  const vsVwap = vwapNow == null ? "" : stock.price >= vwapNow ? "▲ above VWAP" : "▼ below VWAP";
+  const rankText = stock.rank > 0 ? `#${stock.rank}/${sideCount}` : "not on a board";
   const rows: [string, string, string, string][] = [
-    ["RANK", `p${stock.percentile.toFixed(1)} · #${stock.rank}/${sideCount}`, "SCORE", String(stock.score)],
-    ["OI", `${fmtPct(stock.oiPct)} · ${stock.buildup}`, "Δ OI", `${fmtQty(stock.oiDelta)} · ${stock.price >= vwapNow ? "▲ above" : "▼ below"} VWAP`],
-    ["VWAP", fmtPrice(vwapNow), "ZONE", `${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}`],
+    ["RANK", stock.percentile == null ? rankText : `p${stock.percentile.toFixed(1)} · ${rankText}`, "SCORE", stock.score == null ? "—" : String(Math.round(stock.score))],
+    ["OI", stock.oiPct == null ? "—" : `${fmtPct(stock.oiPct)} · ${stock.buildup ?? "no clear signal"}`, "FUT", `${fmtPct(stock.futPct)}${vsVwap ? ` · ${vsVwap}` : ""}`],
+    ["VWAP", fmtPrice(vwapNow), "ZONE", stock.zone ? `${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}` : "—"],
     ["S1/S2", `${fmtPrice(stock.s1)} · ${fmtPrice(stock.s2)}`, "R1/R2", `${fmtPrice(stock.r1)} · ${fmtPrice(stock.r2)}`],
-    ["REL VOL", `${stock.relVolume.toFixed(2)}×`, "SIDE", `${stock.direction.toUpperCase()} #${stock.rank}`],
+    ["VOL PACE", stock.volPace == null ? "—" : `${stock.volPace.toFixed(2)}×`, "SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase()],
   ];
 
   return (
@@ -66,7 +73,7 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
           </span>
           <div style={{ flex: 1 }}>
             <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, lineHeight: 1 }}>{stock.symbol}</div>
-            <div style={{ fontSize: 11, color: C.muted, letterSpacing: 1 }}>{`${stock.name.toUpperCase()} · ${stock.sector}`}</div>
+            <div style={{ fontSize: 11, color: C.muted, letterSpacing: 1 }}>{`${stock.name.toUpperCase()} · ${sectorLabel(stock.sector)}`}</div>
           </div>
           <MiniChart stock={stock} width={180} height={40} labels={false} candles={false} />
           <button type="button" onClick={onClose} aria-label="Close" style={{ fontSize: 20, color: C.muted, padding: "0 6px", background: "none", border: 0, cursor: "pointer" }}>
@@ -98,8 +105,16 @@ export function StockModal({ stock, sideCount, onClose }: Props) {
         <div style={{ marginTop: 16 }}>
           <MiniChart stock={stock} width={716} height={300} axis fontSize={10} />
         </div>
+        {loading && <p style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>Loading chart and levels…</p>}
+        {why.length > 0 && (
+          <ul style={{ fontSize: 11, marginTop: 10, paddingLeft: 16, lineHeight: 1.6 }}>
+            {why.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
         <p style={{ fontSize: 10, color: C.muted, marginTop: 10 }}>
-          Mock data for layout only. Levels are descriptive analytics, not advice.
+          {mock ? "Mock data for layout only. " : ""}Levels are descriptive analytics, not advice.
         </p>
       </div>
     </div>

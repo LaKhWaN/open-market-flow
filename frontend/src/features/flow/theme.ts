@@ -47,28 +47,51 @@ export const DARK: Palette = {
 export const PaletteContext = createContext<Palette>(LIGHT);
 export const usePalette = () => useContext(PaletteContext);
 
-export const dirColor = (C: Palette, d: Direction) => (d === "bullish" ? C.bull : C.bear);
-export const dirLine = (C: Palette, d: Direction) => (d === "bullish" ? C.bullLine : C.bearLine);
-export const dirSoft = (C: Palette, d: Direction) => (d === "bullish" ? C.bullSoft : C.bearSoft);
-export const dirMid = (C: Palette, d: Direction) => (d === "bullish" ? C.bullMid : C.bearMid);
+const pick = (d: Direction, bull: string, bear: string, neutral: string) => (d === "bullish" ? bull : d === "bearish" ? bear : neutral);
+export const dirColor = (C: Palette, d: Direction) => pick(d, C.bull, C.bear, C.muted);
+export const dirLine = (C: Palette, d: Direction) => pick(d, C.bullLine, C.bearLine, C.muted);
+export const dirSoft = (C: Palette, d: Direction) => pick(d, C.bullSoft, C.bearSoft, C.paper);
+export const dirMid = (C: Palette, d: Direction) => pick(d, C.bullMid, C.bearMid, C.grid);
 
 export const MONO = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
 export const DISPLAY = '"DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", sans-serif';
 
 const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const fmtPrice = (v: number) => inr.format(v);
-export const fmtPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
-export const fmtSigned = (v: number) => `${v >= 0 ? "+" : ""}${inr.format(v)}`;
-export const fmtQty = (v: number) => {
-  const a = Math.abs(v);
-  const s = v >= 0 ? "+" : "-";
-  if (a >= 1e5) return `${s}${(a / 1e5).toFixed(2)}L`;
-  if (a >= 1e3) return `${s}${(a / 1e3).toFixed(1)}K`;
-  return `${s}${a.toFixed(0)}`;
-};
+type Num = number | null | undefined;
+const DASH = "—";
+export const fmtPrice = (v: Num) => (v == null ? DASH : inr.format(v));
+export const fmtPct = (v: Num) => (v == null ? DASH : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+export const fmtSigned = (v: Num) => (v == null ? DASH : `${v >= 0 ? "+" : ""}${inr.format(v)}`);
 export const rankLabel = (r: number) => String(r).padStart(2, "0");
 export const minuteLabel = (t: number) => {
   const m = 9 * 60 + 15 + t;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 export const initials = (symbol: string) => symbol.replace(/[^A-Z]/g, "").slice(0, 2) || symbol.slice(0, 2);
+
+const SECTOR_SHORT: Record<string, string> = {
+  "Financial Services": "FIN",
+  "Capital Goods": "CAP GOODS",
+  Healthcare: "PHARMA",
+  "Automobile and Auto Components": "AUTO",
+  "Fast Moving Consumer Goods": "FMCG",
+  Chemicals: "CHEM",
+  "Information Technology": "IT",
+  "Consumer Services": "CONSUMER",
+  "Metals & Mining": "METAL",
+  Power: "POWER",
+  "Oil Gas & Consumable Fuels": "OIL & GAS",
+  "Consumer Durables": "DURABLES",
+  Services: "SERVICES",
+  Realty: "REALTY",
+  Construction: "INFRA",
+  Telecommunication: "TELECOM",
+  "Construction Materials": "CEMENT",
+  Textiles: "TEXTILES",
+  "Media Entertainment & Publication": "MEDIA",
+  Diversified: "DIVERSIFIED",
+  Unclassified: "OTHERS",
+};
+
+/** Short upper-case sector label for the board's tight columns. */
+export const sectorLabel = (name: string) => SECTOR_SHORT[name] ?? name.toUpperCase();

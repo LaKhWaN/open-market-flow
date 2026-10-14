@@ -14,8 +14,14 @@ import type { StreamOptions } from "./stream/useSnapshotStream";
 export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
   const { pathname } = useLocation();
   const source: Source = pathname.startsWith("/replay") ? "replay" : "live";
-  // The flow-board mockup is full-bleed and runs on synthetic data: no shell, no stream.
-  if (pathname === "/flow") return <FlowPage />;
+  // The flow board is full-bleed: it brings its own header, so no app shell.
+  if (pathname === "/flow") {
+    return (
+      <StreamProvider key="flow" source="live" options={streamOptions}>
+        <FlowPage />
+      </StreamProvider>
+    );
+  }
   return (
     // key={source}: switching live <-> replay gets a fresh stream and fresh state.
     <StreamProvider key={source} source={source} options={streamOptions}>
