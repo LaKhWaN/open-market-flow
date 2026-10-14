@@ -1,0 +1,14 @@
+# Overlay: run the full stack on deterministic synthetic data — no broker account needed.
+#   docker compose -f docker-compose.yml -f compose.fake.yaml up --build
+# Uses ./var-fake so synthetic sessions never mix with your real recordings in ./var.
+services:
+  backend:
+    environment:
+      OMF_BROKER: fake
+    volumes:
+      - ./var-fake:/app/var
+  prepare:
+    environment:
+      OMF_BROKER: fake
+    volumes:
+      - ./var-fake:/app/var

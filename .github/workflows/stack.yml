@@ -20,3 +20,7 @@ jobs:
         run: |
           uv sync --project backend --frozen
           uv run --project backend pytest scripts/tests -q
+      - name: Compose publishes ports on 127.0.0.1 only
+        run: |
+          docker compose -f docker-compose.yml config --format json | python3 scripts/check_compose_ports.py
+          docker compose -f docker-compose.yml -f compose.fake.yaml config --format json | python3 scripts/check_compose_ports.py

@@ -1,0 +1,58 @@
+# Open Market Flow — self-hosted stack.
+#   Start:            docker compose up -d --build
+#   Prepare now:      docker compose run --rm backend omf prepare
+#   Fake data trial:  docker compose -f docker-compose.yml -f compose.fake.yaml up --build
+# The UI and API are published on 127.0.0.1 only. See README "Accessing from your phone" before changing OMF_BIND.
+
+name: open-market-flow
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: open-market-flow/backend:local
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    TZ: Asia/Kolkata
+    OMF_CONFIG_DIR: /app/config
+    OMF_BROKER: ${OMF_BROKER:-upstox}
+    # Required: backend binds 0.0.0.0 inside the container behind nginx (contracts §11.2, Plan 04 Task 1).
+    OMF_TRUST_PROXY: "1"
+  user: "${OMF_UID:-10001}:${OMF_GID:-10001}"
+  volumes:
+    - ./config:/app/config
+    - ./data:/app/data:ro
+    - ./var:/app/var
+
+services:
+  backend:
+    <<: *backend
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: open-market-flow/frontend:local
+    environment:
+      TZ: Asia/Kolkata
+    ports:
+      - "${OMF_BIND:-127.0.0.1}:${OMF_PORT:-8000}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-shot pre-market preparation (instruments, ban list, daily history, ADR).
+  # Equivalent: docker compose run --rm backend omf prepare
+  prepare:
+    <<: *backend
+    profiles: ["prepare"]
+    command: ["omf", "prepare"]
+    restart: "no"
+    healthcheck:
+      disable: true
