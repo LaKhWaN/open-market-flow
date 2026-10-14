@@ -25,11 +25,14 @@ class Ctx:
     clock: ManualClock
 
 
-async def make_ctx(tmp_path: Path, *, env: EnvSettings | None = None, lan: bool = False) -> Ctx:
+async def make_ctx(
+    tmp_path: Path, *, env: EnvSettings | None = None, server: dict[str, object] | None = None
+) -> Ctx:
     cfg = fake_config(cfg_in(tmp_path))
-    if lan:
-        server = cfg.app.server.model_copy(update={"lan_access": True})
-        cfg = dataclasses.replace(cfg, app=cfg.app.model_copy(update={"server": server}))
+    if server:
+        cfg = dataclasses.replace(
+            cfg, app=cfg.app.model_copy(update={"server": cfg.app.server.model_copy(update=server)})
+        )
     clock = ManualClock(ts("10:00"))
     adapter = ClockedFakeAdapter(clock, stream_until=time(10, 5))
     live = LiveSession(

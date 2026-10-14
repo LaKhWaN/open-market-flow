@@ -9,6 +9,7 @@ from datetime import datetime
 from fastapi import Request
 
 from omf.adapters.base import MarketDataAdapter
+from omf.api.security import SecretRedactor
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.market_calendar.calendar import TradingCalendar
 from omf.market_calendar.clock import Clock
@@ -28,6 +29,7 @@ class AppServices:
     executor: ThreadPoolExecutor
     version: str
     oauth_states: dict[str, datetime] = field(default_factory=dict)
+    redactor: SecretRedactor | None = None
 
 
 def get_services(request: Request) -> AppServices:

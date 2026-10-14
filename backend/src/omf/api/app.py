@@ -8,11 +8,15 @@ from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from omf import __version__
 from omf.adapters.base import MarketDataAdapter
+from omf.adapters.upstox.token_store import TokenStoreError
 from omf.api import routes_broker, routes_market, routes_meta, routes_replay, sse
 from omf.api.deps import AppServices
+from omf.api.routes_broker import token_store_for
+from omf.api.security import AccessControlMiddleware, install_log_redaction
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.market_calendar.clock import Clock
 from omf.runtime.live import LiveSession, build_live_session
@@ -45,6 +49,12 @@ def create_app(
         executor=executor,
         version=__version__,
     )
+    stored: list[str] = []
+    with contextlib.suppress(TokenStoreError, OSError):
+        stored = [t.token.get_secret_value() for t in token_store_for(loaded).load().values()]
+    services.redactor = install_log_redaction(
+        [env.upstox_api_secret, env.upstox_analytics_token, env.omf_lan_password, *stored]
+    )
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -74,6 +84,15 @@ def create_app(
         redoc_url=None,
     )
     app.state.services = services
+    app.add_middleware(AccessControlMiddleware, server=loaded.app.server, password=env.omf_lan_password)
+    if dev_cors:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+            allow_methods=["GET", "POST", "PUT"],
+            allow_headers=["*"],
+            allow_credentials=True,
+        )
     app.include_router(routes_meta.router)
     app.include_router(routes_market.router)
     app.include_router(sse.router)

@@ -45,6 +45,8 @@ async def save_token(body: TokenIn, services: Services) -> AuthStatusOut:
         raise HTTPException(409, "the fake broker does not use tokens")
     store = token_store_for(services.loaded)
     store.save(StoredToken("analytics_token", SecretStr(body.token.strip()), services.clock.now(), None))
+    if services.redactor:
+        services.redactor.add(body.token.strip())
     log.info("analytics token saved to %s", store.path)
     return await broker_status(services)
 
@@ -87,6 +89,8 @@ async def callback(
                 redirect_uri=env.upstox_redirect_uri,
                 now=now,
             )
+            if services.redactor:
+                services.redactor.add(token.token.get_secret_value())
     except AdapterError as exc:
         log.warning("Upstox login failed: %s", exc)  # AdapterError messages never contain secrets (Plan 03)
         return _settings_redirect("broker=error&reason=exchange")
