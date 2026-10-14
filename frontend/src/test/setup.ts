@@ -1,12 +1,17 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+import { echartsInstances } from "./echartsMock";
+
+// jsdom has no canvas: every component imports ECharts through components/charts/echarts, which we stub.
+vi.mock("../components/charts/echarts", async () => (await import("./echartsMock")).createEchartsMock());
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  echartsInstances.length = 0;
 });
 
 class ResizeObserverStub {
