@@ -40,7 +40,9 @@ The analytics token is a **read-only** token valid for **one year**. It avoids t
 
 The token gives read access to your account's market data APIs. Treat it like a password: never paste it into issues, chats or screenshots.
 
-> **Known gap:** the Upstox docs list "Websocket" among the APIs the analytics token can use, but they don't say outright that this includes the **market data feed**. If the live feed fails with an authorisation error while historical data works, use the OAuth login below for the live feed.
+> **Live feed:** confirmed on 2026-10-14 against a real account: the analytics token authorises the V3 market data feed as well as historical data, so no daily login is needed. If that ever changes (the feed fails with an authorisation error while historical data works), use the OAuth login below for the live feed.
+
+> **Common mistake:** the analytics token is a long string starting with `eyJ`. It goes in `UPSTOX_ANALYTICS_TOKEN`, not `UPSTOX_API_KEY`. `omf config validate`, `omf prepare` and `omf serve` warn if they find a token in the API-key field. With an analytics token you don't need the API key or secret at all.
 
 ## 3. OAuth login (fallback)
 
@@ -68,6 +70,7 @@ The live feed subscribes about 400 instruments (each F&O stock plus its current-
 |---|---|---|
 | Upstox login page says the redirect URI is invalid | The Redirect URL in your Upstox app doesn't exactly match `UPSTOX_REDIRECT_URI` | Make both exactly `http://127.0.0.1:8000/api/broker/callback` (or your `OMF_PORT`). `localhost` ≠ `127.0.0.1`. |
 | Broker status: not connected / `401` in logs | Token missing, expired (OAuth: after 03:30 IST), or replaced by a newer analytics token | Generate a new analytics token, or log in again from Settings |
+| Warning: `UPSTOX_API_KEY holds a token, not an API key` | The analytics token was pasted into the API-key line of `.env` | Move it to `UPSTOX_ANALYTICS_TOKEN=` and leave `UPSTOX_API_KEY` empty |
 | Historical data works but the live feed fails to authorise | The analytics token isn't accepted by the market data feed (see "Known gap" above) | Use the OAuth login for the session |
 | Badge shows `STALE` during market hours | Feed disconnected, or your network dropped | `docker compose logs -f backend`; the app reconnects automatically. If it keeps failing, restart with `docker compose restart backend` |
 | `429` / "too many requests" during prepare | Another tool is using the same account's API quota | Stop other tools and re-run `omf prepare`; it resumes from what is already stored |

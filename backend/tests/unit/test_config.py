@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from omf.cli import app
 from omf.config.loader import ConfigError, EnvSettings, default_config_dir, load_config, load_env
-from omf.config.schema import AppConfig, QualityWeights, ScoringConfig
+from omf.config.schema import AppConfig, CalendarConfig, QualityWeights, ScoringConfig
 
 REPO_CONFIG = default_config_dir()
 
@@ -33,7 +33,8 @@ def test_repo_config_matches_schema_defaults() -> None:
     cfg = load_config(REPO_CONFIG, env=EnvSettings())
     assert cfg.scoring == ScoringConfig()
     assert cfg.app == AppConfig()
-    assert cfg.calendar.years == {}
+    # Holiday years are synced data (scripts/sync_calendar.py); everything else must be the default.
+    assert cfg.calendar.model_copy(update={"years": {}}) == CalendarConfig()
     assert cfg.config_dir == REPO_CONFIG
 
 
@@ -171,3 +172,15 @@ def test_stats_defaults() -> None:
 
     assert AppConfig().stats == StatsConfig(min_sample=30, cache_file="stats.duckdb")
     assert load_config().app.stats == StatsConfig()
+
+
+def test_env_warns_when_a_token_is_pasted_as_the_api_key() -> None:
+    from omf.config.loader import env_warnings
+
+    jwt = "eyJhbGciOiJIUzI1NiJ9." + "x" * 200 + ".signature"
+    warnings = env_warnings(EnvSettings(upstox_api_key=jwt))
+    assert len(warnings) == 1
+    assert "UPSTOX_ANALYTICS_TOKEN" in warnings[0]
+    assert jwt not in warnings[0] and "eyJ" not in warnings[0]  # never echo the secret
+    assert env_warnings(EnvSettings(upstox_api_key="a1b2c3d4-0000-4000-8000-123456789abc")) == []
+    assert env_warnings(EnvSettings()) == []

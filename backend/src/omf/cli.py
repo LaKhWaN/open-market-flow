@@ -10,7 +10,7 @@ import typer
 
 from omf import __version__
 from omf.adapters.base import AdapterError
-from omf.config.loader import ConfigError, load_config, load_env
+from omf.config.loader import ConfigError, env_warnings, load_config, load_env
 from omf.market_calendar.calendar import TradingCalendar
 from omf.methodology.generate import render_methodology
 from omf.prepare import NotATradingDayError, run_prepare
@@ -53,6 +53,8 @@ def config_validate(config_dir: ConfigDirOption = None) -> None:
     )
     calendar = TradingCalendar(cfg.calendar, cfg.app.session)
     for warning in calendar.warnings_for(now_ist().date()):
+        typer.echo(f"WARNING: {warning}", err=True)
+    for warning in env_warnings(load_env()):
         typer.echo(f"WARNING: {warning}", err=True)
 
 
@@ -111,6 +113,8 @@ def prepare(
         raise typer.BadParameter("--date must be YYYY-MM-DD") from None
     try:
         env = load_env()
+        for warning in env_warnings(env):
+            typer.echo(f"WARNING: {warning}", err=True)
         cfg = load_config(config_dir, env)
         prepared, path = asyncio.run(run_prepare(cfg, env, d, refresh_history=refresh_history))
     except (ConfigError, NotATradingDayError, AdapterError) as exc:
@@ -177,6 +181,8 @@ def serve(
     from omf.api.security import BindRefused, check_bind
 
     env = load_env()
+    for warning in env_warnings(env):
+        typer.echo(f"WARNING: {warning}", err=True)
     try:
         cfg = load_config(config_dir, env=env)
     except ConfigError as exc:
