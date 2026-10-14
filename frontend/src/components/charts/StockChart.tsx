@@ -10,7 +10,8 @@ import {
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 import type { StockDetail } from "../../api/types";
-import { COLORS } from "../../lib/colors";
+import { CHART_SURFACE, COLORS } from "../../lib/colors";
+import { useTheme } from "../../lib/theme";
 import { candleSeriesData, levelLines, LINE_STYLES, vwapSeriesData, zoneBoxes } from "./chartModel";
 import { ZoneBoxesPrimitive } from "./ZoneBoxesPrimitive";
 
@@ -65,6 +66,21 @@ export function StockChart({ detail, interval }: { detail: StockDetail; interval
       handles.current = null;
     };
   }, []);
+
+  const { theme } = useTheme();
+  useEffect(() => {
+    const h = handles.current;
+    if (!h) return;
+    const surface = CHART_SURFACE[theme];
+    h.chart.applyOptions({
+      layout: { background: { type: ColorType.Solid, color: surface.background }, textColor: surface.text },
+      grid: { vertLines: { color: surface.grid }, horzLines: { color: surface.grid } },
+      rightPriceScale: { borderColor: surface.grid },
+      timeScale: { borderColor: surface.grid },
+    });
+    h.vwap.applyOptions({ color: surface.vwap });
+    h.zones.setTextColor(surface.text);
+  }, [theme]);
 
   useEffect(() => {
     const h = handles.current;

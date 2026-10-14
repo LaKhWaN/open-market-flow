@@ -5,6 +5,8 @@ import { fmtPct, fmtSigned } from "../../lib/format";
 import { DIRECTION_META } from "../../lib/labels";
 import { echarts } from "../charts/echarts";
 import { buildDotMapOption, dotData, sectorOrder, type YMode } from "./dotMapModel";
+import { CHART_SURFACE } from "../../lib/colors";
+import { useTheme } from "../../lib/theme";
 
 const STORAGE_KEY = "omf.dotmap.y";
 
@@ -35,6 +37,7 @@ export function MarketDotMap({ points, sectors, onSelect }: Props) {
   const order = useMemo(() => sectorOrder(points, sectors), [points, sectors]);
   const data = useMemo(() => dotData(points, order, mode), [points, order, mode]);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { theme } = useTheme();
   const chartRef = useRef<ReturnType<typeof echarts.init> | null>(null);
   const onSelectRef = useRef(onSelect);
 
@@ -61,8 +64,8 @@ export function MarketDotMap({ points, sectors, onSelect }: Props) {
   }, []);
 
   useEffect(() => {
-    chartRef.current?.setOption(buildDotMapOption(data, order, mode), { notMerge: true });
-  }, [data, order, mode]);
+    chartRef.current?.setOption(buildDotMapOption(data, order, mode, CHART_SURFACE[theme]), { notMerge: true });
+  }, [data, order, mode, theme]);
 
   const choose = (next: YMode) => {
     setMode(next);

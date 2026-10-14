@@ -1,6 +1,6 @@
 import type { EChartsCoreOption } from "echarts/core";
 import type { Direction, MapPoint, SectorFlow } from "../../api/types";
-import { COLORS } from "../../lib/colors";
+import { CHART_SURFACE, type ChartSurface, COLORS } from "../../lib/colors";
 import { fmtPct, fmtSigned } from "../../lib/format";
 import { DIRECTION_META } from "../../lib/labels";
 
@@ -77,12 +77,17 @@ const GROUPS: Array<{ key: GroupKey; name: string; symbol: string; rotate: numbe
   { key: "banned", name: "F&O ban", symbol: "rect", rotate: 45, color: COLORS.banned },
 ];
 
-export function buildDotMapOption(data: DotDatum[], order: string[], mode: YMode): EChartsCoreOption {
+export function buildDotMapOption(
+  data: DotDatum[],
+  order: string[],
+  mode: YMode,
+  surface: ChartSurface = CHART_SURFACE.dark,
+): EChartsCoreOption {
   const groupOf = (d: DotDatum): GroupKey => (d.banned ? "banned" : d.direction);
   return {
     animation: false,
     grid: { left: 44, right: 12, top: 36, bottom: 64 },
-    legend: { top: 0, textStyle: { color: COLORS.text } },
+    legend: { top: 0, textStyle: { color: surface.text } },
     tooltip: {
       trigger: "item",
       formatter: (params: unknown) => {
@@ -96,9 +101,9 @@ export function buildDotMapOption(data: DotDatum[], order: string[], mode: YMode
         type: "category",
         data: order,
         boundaryGap: true,
-        axisLabel: { color: COLORS.axis, rotate: 30, interval: 0, fontSize: 10 },
+        axisLabel: { color: surface.axis, rotate: 30, interval: 0, fontSize: 10 },
         axisTick: { alignWithLabel: false },
-        axisLine: { lineStyle: { color: COLORS.grid } },
+        axisLine: { lineStyle: { color: surface.grid } },
       },
       // Hidden value axis the dots are plotted on: band i spans [i - 0.5, i + 0.5].
       { type: "value", min: -0.5, max: Math.max(order.length - 0.5, 0.5), show: false },
@@ -106,9 +111,9 @@ export function buildDotMapOption(data: DotDatum[], order: string[], mode: YMode
     yAxis: {
       type: "value",
       name: mode === "pct" ? "% change" : "Signed strength (× ADR)",
-      nameTextStyle: { color: COLORS.axis },
-      axisLabel: { color: COLORS.axis },
-      splitLine: { lineStyle: { color: COLORS.grid } },
+      nameTextStyle: { color: surface.axis },
+      axisLabel: { color: surface.axis },
+      splitLine: { lineStyle: { color: surface.grid } },
     },
     series: GROUPS.map((g) => ({
       type: "scatter",

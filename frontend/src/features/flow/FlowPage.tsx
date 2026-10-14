@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
+import { themeLabel, useTheme } from "../../lib/theme";
 import { useStream } from "../../stream/StreamContext";
 import { FlowBoard } from "./FlowBoard";
 import { withDetail } from "./fromApi";
@@ -9,7 +10,6 @@ import { generateMockMarket } from "./mock";
 import { findStock } from "./search";
 import { StockModal } from "./StockModal";
 import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
-import { loadPref, nextPref, resolveTheme, savePref, type ThemePref, useSystemDark } from "./themePref";
 import type { FlowMarket, FlowStock } from "./types";
 import { useFlowMarket, useMinuteDetail } from "./useFlowMarket";
 
@@ -105,14 +105,8 @@ function FlowShell({
   const [hovered, setHovered] = useState<string | null>(null);
   const [openSymbol, setOpenSymbol] = useState<string | null>(null);
   const [fit, setFit] = useState(true);
-  const [pref, setPref] = useState<ThemePref>(loadPref);
-  const theme = resolveTheme(pref, useSystemDark());
+  const { pref, theme, cycle: cycleTheme } = useTheme();
   const C: Palette = theme === "dark" ? DARK : LIGHT;
-  const cycleTheme = () => {
-    const next = nextPref(pref);
-    setPref(next);
-    savePref(next);
-  };
   const btn: ButtonStyle = { border: `1px solid ${C.grid}`, background: C.card, color: C.ink, padding: "3px 10px", borderRadius: 4, cursor: "pointer", fontFamily: "inherit", fontSize: 11 };
   const host = useRef<HTMLDivElement>(null);
   const [hostW, setHostW] = useState(DESIGN.width);
@@ -185,7 +179,7 @@ function FlowShell({
           )}
           {actions?.(btn)}
           <button type="button" onClick={cycleTheme} style={btn} title="Theme: follows your system until you pick one">
-            {`Theme: ${pref === "system" ? `System (${theme})` : pref === "light" ? "Light" : "Dark"}`}
+            {themeLabel(pref, theme)}
           </button>
           <button type="button" onClick={() => setFit((f) => !f)} style={btn} aria-pressed={fit}>
             {fit ? "Actual size" : "Fit to width"}

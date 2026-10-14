@@ -23,11 +23,18 @@ export class ZoneBoxesPrimitive implements ISeriesPrimitive<Time> {
   private chart: Attached["chart"] | null = null;
   private series: Attached["series"] | null = null;
   private requestUpdate: (() => void) | null = null;
+  private textColor: string = COLORS.text;
   private readonly view: IPrimitivePaneView;
 
   constructor() {
     const renderer: IPrimitivePaneRenderer = { draw: (target) => this.draw(target) };
     this.view = { zOrder: () => "bottom", renderer: () => renderer };
+  }
+
+  /** Label colour for the current theme. */
+  setTextColor(color: string): void {
+    this.textColor = color;
+    this.requestUpdate?.();
   }
 
   attached(param: Attached): void {
@@ -83,7 +90,7 @@ export class ZoneBoxesPrimitive implements ISeriesPrimitive<Time> {
           ctx.lineWidth = Math.max(1, Math.round(hr));
           ctx.strokeRect(x, y, w, h);
           if (box.label) {
-            ctx.fillStyle = COLORS.text;
+            ctx.fillStyle = this.textColor;
             ctx.font = `${Math.round(11 * vr)}px system-ui, sans-serif`;
             ctx.fillText(box.label, x + Math.round(4 * hr), Math.max(y - Math.round(4 * vr), Math.round(12 * vr)));
           }

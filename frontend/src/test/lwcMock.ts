@@ -7,6 +7,7 @@ export interface SeriesStub {
   createPriceLine: ReturnType<typeof vi.fn>;
   removePriceLine: ReturnType<typeof vi.fn>;
   attachPrimitive: ReturnType<typeof vi.fn>;
+  applyOptions: ReturnType<typeof vi.fn>;
   priceToCoordinate: ReturnType<typeof vi.fn>;
 }
 
@@ -38,6 +39,7 @@ export function createLwcMock() {
           createPriceLine: vi.fn((o: unknown) => ({ options: () => o })),
           removePriceLine: vi.fn(),
           attachPrimitive: vi.fn(),
+          applyOptions: vi.fn(),
           priceToCoordinate: vi.fn(() => 0),
         };
         series.push(s);

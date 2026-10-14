@@ -15,3 +15,17 @@ export const COLORS = {
   liquidity: "#94a3b8",
   prevDay: "#a78bfa",
 } as const;
+
+/** Background, grid and text for canvas charts, per theme. Series colours stay the same in both. */
+export interface ChartSurface {
+  background: string;
+  grid: string;
+  axis: string;
+  text: string;
+  vwap: string;
+}
+
+export const CHART_SURFACE: Record<"dark" | "light", ChartSurface> = {
+  dark: { background: COLORS.background, grid: COLORS.grid, axis: COLORS.axis, text: COLORS.text, vwap: COLORS.vwap },
+  light: { background: "#f8fafc", grid: "#e2e8f0", axis: "#475569", text: "#334155", vwap: "#334155" },
+};

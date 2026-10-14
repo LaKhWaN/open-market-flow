@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
+import { themeLabel, useTheme } from "../../lib/theme";
 import type { MarketSnapshot, StatusOut } from "../../api/types";
 import { cx } from "../../lib/cx";
 import { fmtTimeIST } from "../../lib/format";
@@ -28,6 +29,7 @@ export function asOfText(snapshot: MarketSnapshot | null, status: StatusOut | nu
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { snapshot, status, connection, offline } = useStream();
+  const { pref, theme, cycle } = useTheme();
   const shownStatus = effectiveStatus(status, offline);
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
@@ -57,6 +59,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <button
+              type="button"
+              onClick={cycle}
+              className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800"
+              title="Theme: follows your system until you pick one"
+            >
+              {themeLabel(pref, theme)}
+            </button>
             <FreshnessBadge status={shownStatus} />
             <span data-testid="as-of">{asOfText(snapshot, status, connection)}</span>
           </div>
