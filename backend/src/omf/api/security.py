@@ -132,8 +132,11 @@ def install_log_redaction(initial: Iterable[str | SecretStr | None]) -> SecretRe
         def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
             record = previous(*args, **kwargs)
             try:
-                record.msg = redactor.redact(record.getMessage())
-                record.args = None
+                message = record.getMessage()
+                redacted = redactor.redact(message)
+                if redacted != message:  # only collapse the record when it actually held a secret, so
+                    record.msg = redacted  # structured args (uvicorn's access formatter unpacks them) survive
+                    record.args = None
                 if record.exc_info:
                     record.exc_text = redactor.redact(formatter.formatException(record.exc_info))
             except Exception:  # never break logging

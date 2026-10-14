@@ -146,3 +146,29 @@ async def test_tokens_never_in_responses_or_logs(
         assert all(secret not in body for body in bodies), f"{secret[:8]}… leaked in a response"
         assert secret not in logged, f"{secret[:8]}… leaked in logs"
     assert "***" in logged
+
+
+def test_log_redaction_keeps_structured_args_and_still_redacts_secrets() -> None:
+    import logging
+
+    from omf.api.security import install_log_redaction
+
+    redactor = install_log_redaction(["super-secret-token-value"])
+    assert redactor is not None
+    # uvicorn's access formatter unpacks record.args (client, method, path, http_version, status): keep them.
+    plain = logging.getLogRecordFactory()(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:1", "GET", "/api/health", "1.1", 200),
+        None,
+    )
+    assert plain.args == ("127.0.0.1:1", "GET", "/api/health", "1.1", 200)
+    assert plain.getMessage() == '127.0.0.1:1 - "GET /api/health HTTP/1.1" 200'
+    leaky = logging.getLogRecordFactory()(
+        "omf", logging.INFO, __file__, 1, "token is %s", ("super-secret-token-value",), None
+    )
+    assert "super-secret-token-value" not in leaky.getMessage()
+    assert "***" in leaky.getMessage()

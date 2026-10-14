@@ -46,7 +46,9 @@ async def make_ctx(
         fake=True,
     )
     await live.run(stop_at=ts("10:05") + timedelta(seconds=2))
-    app = create_app(cfg, env or EnvSettings(), live=live, start_live=False)
+    app = create_app(
+        cfg, env or EnvSettings(), live=live, start_live=False, frontend_dist=tmp_path / "no-frontend-dist"
+    )
     return Ctx(app, live, clock)
 
 
