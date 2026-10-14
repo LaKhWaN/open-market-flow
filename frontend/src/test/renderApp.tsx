@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "../App";
+import { resetMethodologyCache } from "../hooks/useMethodology";
 import { resetUniverseCache } from "../hooks/useUniverse";
 import type { StreamOptions } from "../stream/useSnapshotStream";
 import { FakeEventSource, fakeEventSourceFactory } from "./fakeEventSource";
@@ -34,6 +35,7 @@ export function defaultRoutes(): FetchRoutes {
 export function renderApp(path = "/", routes: FetchRoutes = defaultRoutes()) {
   FakeEventSource.reset();
   resetUniverseCache();
+  resetMethodologyCache();
   const fetchMock = mockFetch(routes);
   const user = userEvent.setup();
   const utils = render(
