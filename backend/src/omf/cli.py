@@ -8,6 +8,7 @@ import typer
 from omf import __version__
 from omf.config.loader import ConfigError, load_config
 from omf.market_calendar.calendar import TradingCalendar
+from omf.methodology.generate import render_methodology
 from omf.timeutil import now_ist
 
 app = typer.Typer(no_args_is_help=True, help="Open Market Flow command-line tools.")
@@ -46,3 +47,41 @@ def config_validate(config_dir: ConfigDirOption = None) -> None:
     calendar = TradingCalendar(cfg.calendar, cfg.app.session)
     for warning in calendar.warnings_for(now_ist().date()):
         typer.echo(f"WARNING: {warning}", err=True)
+
+
+OutputOption = Annotated[
+    Path | None, typer.Option("--output", "-o", help="Write to this file instead of stdout.")
+]
+CheckOption = Annotated[
+    bool, typer.Option("--check", help="Exit 1 if --output differs from the rendered text.")
+]
+
+
+@app.command()
+def methodology(
+    config_dir: ConfigDirOption = None, output: OutputOption = None, check: CheckOption = False
+) -> None:
+    """Render docs/methodology.md from the current config."""
+    try:
+        cfg = load_config(config_dir)
+    except ConfigError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    text = render_methodology(cfg.scoring, cfg.app)
+    if check:
+        if output is None:
+            raise typer.BadParameter("--check requires --output")
+        current = output.read_text(encoding="utf-8") if output.is_file() else ""
+        if current != text:
+            typer.echo(
+                f"{output} is out of date. Regenerate with: uv run omf methodology --output {output}",
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        typer.echo(f"{output} is up to date")
+        return
+    if output is None:
+        typer.echo(text, nl=False)
+    else:
+        output.write_text(text, encoding="utf-8")
+        typer.echo(f"Wrote {output}")
