@@ -1,0 +1,56 @@
+/* Flow-board motion: dashes stream along links, live heads pulse. All of it stops for reduced motion. */
+@keyframes omf-flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes omf-flow-pulse {
+  0% {
+    r: 2.5;
+    opacity: 0.9;
+  }
+  100% {
+    r: 10;
+    opacity: 0;
+  }
+}
+
+@keyframes omf-flow-band {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.omf-flow-dash {
+  stroke-dasharray: 3 21;
+  stroke-linecap: round;
+  animation: omf-flow-dash linear infinite;
+}
+
+.omf-flow-pulse {
+  animation: omf-flow-pulse 1.8s ease-out infinite;
+}
+
+.omf-flow-band {
+  animation: omf-flow-band 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omf-flow-dash,
+  .omf-flow-pulse,
+  .omf-flow-band {
+    animation: none;
+  }
+  .omf-flow-dash {
+    stroke-dasharray: none;
+    opacity: 0;
+  }
+  .omf-flow-pulse {
+    opacity: 0;
+  }
+}

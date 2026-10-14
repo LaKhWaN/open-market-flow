@@ -1,5 +1,7 @@
 import { memo, useMemo } from "react";
 import { cardSlots, collectorRowY, DESIGN, type CardSlot } from "./layout";
+import "./flow.css";
+import { flowSeconds, phase, useReducedMotion } from "./motion";
 import { StockCard } from "./StockCard";
 import { C, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
 import type { FlowMarket, FlowStock, SectorFlow } from "./types";
@@ -166,6 +168,13 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
           <g key={s.symbol}>
             <path d={d} fill="none" stroke={lead ? dirColor(s.direction) : col} strokeWidth={lead ? 1.2 : 0.7} opacity={lead ? 0.95 : 0.32} />
             <path d={tail} fill="none" stroke={col} strokeWidth={0.5} opacity={0.3} />
+            <FlowDash d={tail} color={dirColor(s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.relVolume)} index={i} />
+            {lead && (
+              <>
+                <circle cx={endX} cy={ey} r={2.5} fill={dirColor(s.direction)} />
+                <circle className="omf-flow-pulse" cx={endX} cy={ey} r={2.5} fill="none" stroke={dirColor(s.direction)} strokeWidth={1} />
+              </>
+            )}
           </g>
         );
       })}
@@ -235,6 +244,7 @@ function Connectors({
   hovered: string | null;
 }) {
   const x0 = DESIGN.collectorX + DESIGN.collectorW + 4;
+  const reduced = useReducedMotion();
   return (
     <g>
       {placed.map(({ stock, slot }) => {
@@ -245,20 +255,38 @@ function Connectors({
         if (slot.size === "xl") {
           // Top-three cards: short band from the profile card into the detail card.
           return (
-            <rect key={`band-${stock.direction}-${stock.symbol}`} x={tx - 14} y={ty - 9} width={14} height={18} fill={color} opacity={hot ? 0.5 : 0.18} />
+            <rect
+              key={`band-${stock.direction}-${stock.symbol}`}
+              className={hot ? undefined : "omf-flow-band"}
+              style={{ animationDelay: `${-stock.rank * 0.4}s` }}
+              x={tx - 14}
+              y={ty - 9}
+              width={14}
+              height={18}
+              fill={color}
+              opacity={hot ? 0.55 : 0.18}
+            />
           );
         }
         const sy = collectorRowY(rowIndex.get(stock.symbol) ?? 0, n);
         const mid = (x0 + tx) / 2;
+        const d = `M${x0},${sy}C${mid},${sy} ${mid},${ty} ${tx},${ty}`;
+        const secs = flowSeconds(stock.relVolume) * (hot ? 0.5 : 1);
         return (
           <g key={`link-${stock.direction}-${stock.symbol}`}>
             <path
-              d={`M${x0},${sy}C${mid},${sy} ${mid},${ty} ${tx},${ty}`}
+              d={d}
               fill="none"
               stroke={hot ? color : dirLine(stock.direction)}
               strokeWidth={hot ? 1.8 : 0.8}
               opacity={hot ? 1 : 0.45}
             />
+            <FlowDash d={d} color={color} width={hot ? 2 : 1.1} opacity={hot ? 1 : 0.7} seconds={secs} index={stock.rank} />
+            {!reduced && (
+              <circle r={hot ? 3 : 2} fill={color} opacity={0.9}>
+                <animateMotion dur={`${secs * 3}s`} begin={`${phase(stock.rank + 7, secs * 3)}s`} repeatCount="indefinite" path={d} />
+              </circle>
+            )}
             <circle cx={tx} cy={ty} r={2.2} fill={color} />
           </g>
         );
@@ -295,5 +323,20 @@ function Counts({ market }: { market: FlowMarket }) {
       <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted, marginTop: 6 }}>▼ BEARISH</div>
       <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bear }}>{market.bearish.length}</div>
     </div>
+  );
+}
+
+/** Dashes streaming along a link; one cycle every `seconds`, offset per index. */
+function FlowDash({ d, color, width, opacity, seconds, index }: { d: string; color: string; width: number; opacity: number; seconds: number; index: number }) {
+  return (
+    <path
+      className="omf-flow-dash"
+      d={d}
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      opacity={opacity}
+      style={{ animationDuration: `${seconds}s`, animationDelay: `${phase(index, seconds)}s` }}
+    />
   );
 }
