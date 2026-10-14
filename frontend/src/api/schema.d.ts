@@ -144,6 +144,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal */
+        get: operations["journal_api_journal_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_journal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/{trade_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update */
+        put: operations["update_api_journal__trade_id__put"];
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_journal__trade_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/methodology": {
         parameters: {
             query?: never;
@@ -399,6 +435,18 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /** DayPnl */
+        DayPnl: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Pnl */
+            pnl: number;
+            /** Trades */
+            trades: number;
+        };
         /** ErrorOut */
         ErrorOut: {
             /** Detail */
@@ -522,6 +570,31 @@ export interface components {
             ok: boolean;
             /** Version */
             version: string;
+        };
+        /** JournalOut */
+        JournalOut: {
+            /** By Day */
+            by_day: components["schemas"]["DayPnl"][];
+            summary: components["schemas"]["JournalSummary"];
+            /** Tags */
+            tags?: string[];
+            /** Trades */
+            trades: components["schemas"]["Trade"][];
+        };
+        /** JournalSummary */
+        JournalSummary: {
+            /** Closed */
+            closed: number;
+            /** Losses */
+            losses: number;
+            /** Net Pnl */
+            net_pnl: number;
+            /** Trades */
+            trades: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
         };
         /** LiquidityLevel */
         LiquidityLevel: {
@@ -960,6 +1033,76 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** Trade */
+        Trade: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entry */
+            entry: number;
+            /** Exit */
+            exit?: number | null;
+            /** Id */
+            id: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Pnl */
+            pnl: number | null;
+            /** Qty */
+            qty: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Symbol */
+            symbol: string;
+            /** Tag */
+            tag?: string | null;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TradeIn */
+        TradeIn: {
+            /** Entry */
+            entry: number;
+            /** Exit */
+            exit?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Qty */
+            qty: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Symbol */
+            symbol: string;
+            /** Tag */
+            tag?: string | null;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
         /** UniverseOut */
         UniverseOut: {
             /** Banned */
@@ -1335,6 +1478,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    journal_api_journal_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                tag?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_journal_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-omf-request"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_journal__trade_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-omf-request"?: string | null;
+            };
+            path: {
+                trade_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_journal__trade_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-omf-request"?: string | null;
+            };
+            path: {
+                trade_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
