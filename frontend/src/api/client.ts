@@ -62,3 +62,11 @@ export const api = {
   brokerStatus: () => getJson<AuthStatusOut>("/api/broker/status"),
   brokerToken: (token: string) => postJson<AuthStatusOut>("/api/broker/token", { token }),
 };
+export async function putJson<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
+  const res = await fetch(path, {
+    method: "PUT",
+    headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  return handle<T>(res);
+}

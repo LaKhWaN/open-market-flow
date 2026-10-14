@@ -71,8 +71,8 @@ grep -qi '^content-type: text/event-stream' "$WORK/sse_headers.txt" \
 grep -Eq '^event: (snapshot|status|heartbeat)' "$WORK/sse.txt" \
   || fail "no SSE event arrived within 20 s (proxy buffering?)"
 
-echo "==> GET /settings and /replay (SPA deep links)"
-for path in /settings /replay; do
+echo "==> GET /settings, /replay and /stats (SPA deep links)"
+for path in /settings /replay /stats; do
   curl -fsS "$BASE$path" -o "$WORK/page.html" || fail "$path did not return 200"
   grep -q 'id="root"' "$WORK/page.html" || fail "$path did not serve the app shell"
 done

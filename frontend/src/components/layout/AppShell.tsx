@@ -11,6 +11,7 @@ import { FreshnessBadge } from "./FreshnessBadge";
 const LINKS = [
   { to: "/", label: "Board", end: true },
   { to: "/replay", label: "Replay", end: false },
+  { to: "/stats", label: "Stats", end: false },
   { to: "/methodology", label: "Methodology", end: false },
   { to: "/settings", label: "Settings", end: false },
 ];

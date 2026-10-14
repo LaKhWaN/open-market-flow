@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from "react-router";
 import type { Source } from "./api/types";
 import { AppShell } from "./components/layout/AppShell";
 import { Dashboard } from "./pages/Dashboard";
+import { StatsPage } from "./features/stats/StatsPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { NotFound } from "./pages/NotFound";
 import { ReplayPage } from "./pages/ReplayPage";
@@ -19,6 +20,7 @@ export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/replay" element={<ReplayPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />

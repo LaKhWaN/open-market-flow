@@ -40,3 +40,11 @@ export interface ReplayControlBody {
   minute?: string;
   speed?: number;
 }
+export type ZoneStatsOut = components["schemas"]["ZoneStatsOut"];
+export type ZoneStatsRow = components["schemas"]["ZoneStatsRow"];
+export type ScoringEditorOut = components["schemas"]["ScoringEditorOut"];
+export type FieldSpecOut = components["schemas"]["FieldSpecOut"];
+export type FieldChangeOut = components["schemas"]["FieldChangeOut"];
+export type FieldErrorOut = components["schemas"]["FieldErrorOut"];
+export type ScoringValidateOut = components["schemas"]["ScoringValidateOut"];
+export type ScoringUpdateOut = components["schemas"]["ScoringUpdateOut"];
