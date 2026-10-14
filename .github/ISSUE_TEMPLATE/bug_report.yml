@@ -1,0 +1,60 @@
+name: Bug report
+description: Something is broken, crashes, or a number looks wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before posting:** remove API keys, tokens and account details from everything you paste.
+        Don't attach recordings (`var/recordings`), Parquet/DuckDB files or other market data — broker data is licensed for your personal use only.
+        If you can, reproduce the problem with the fake broker (`compose.fake.yaml`) or in replay and describe the date/minute instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `version` field from http://127.0.0.1:8000/api/health
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options:
+        - Live session
+        - Replay
+        - Fake broker
+        - Setup / prepare / login
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For a wrong number, name the rule from the Methodology page you think was violated.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs backend --tail 200` with any token redacted.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed API keys, tokens and account details from this report.
+          required: true
+        - label: I did not attach market data files or recordings.
+          required: true

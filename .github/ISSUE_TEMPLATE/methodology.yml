@@ -1,0 +1,28 @@
+name: Methodology question or rule proposal
+description: Ask about, or propose a change to, a scoring rule or parameter.
+labels: ["methodology"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every rule is defined on the in-app Methodology page and in `docs/methodology.md`.
+        Describe examples with synthetic candles or by replay date/minute — don't paste tokens or market data exports.
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule or parameter?
+      description: e.g. "Order blocks — displacement check" or "quality.weights.room_to_risk"
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question or proposal
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A small synthetic candle sequence (time, open, high, low, close) that shows the behaviour.
+      render: text

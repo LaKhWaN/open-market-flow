@@ -126,3 +126,21 @@ def test_security_policy_reporting_channel() -> None:
     text = read("SECURITY.md")
     assert "Report a vulnerability" in text
     assert "127.0.0.1" in text
+
+
+def test_pr_template_has_data_and_secret_checkboxes() -> None:
+    text = read(".github/pull_request_template.md")
+    assert "- [ ] No market data committed" in text
+    assert "- [ ] No API keys, tokens or `.env` committed" in text
+    assert "docs/methodology.md" in text
+
+
+@pytest.mark.parametrize("name", ["bug_report.yml", "feature_request.yml", "methodology.yml"])
+def test_issue_templates_warn_about_secrets_and_data(name: str) -> None:
+    import yaml  # provided by the backend env (pyyaml)
+
+    form = yaml.safe_load(read(f".github/ISSUE_TEMPLATE/{name}"))
+    assert form["name"] and form["description"] and form["body"]
+    text = read(f".github/ISSUE_TEMPLATE/{name}")
+    assert "token" in text.lower()
+    assert "market data" in text.lower()
