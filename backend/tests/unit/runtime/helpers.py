@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from omf.config.loader import config_hash
+from omf.adapters.base import AdapterError, FeedEvent
+from omf.adapters.fake import FakeAdapter
+from omf.config.loader import EnvSettings, LoadedConfig, config_hash, default_config_dir, load_config
 from omf.config.schema import AppConfig, ScoringConfig
 from omf.market_calendar.calendar import REGULAR, SessionWindow
+from omf.market_calendar.clock import ManualClock
 from omf.models import Candle, DayContext, Tick, UniverseMember
 from omf.recorder.meta import RecordingMeta
 from omf.recorder.records import DayContextRecord, MemberRecord
@@ -165,3 +171,56 @@ def write_recording(
         writer.append_snapshot(line)
     writer.close()
     return writer.paths.day_dir
+
+
+class ClockSleep:
+    """Injected sleep that advances a ManualClock instead of waiting."""
+
+    def __init__(self, clock: ManualClock) -> None:
+        self.clock = clock
+        self.calls: list[float] = []
+
+    async def __call__(self, seconds: float) -> None:
+        self.calls.append(seconds)
+        self.clock.advance(seconds)
+        await asyncio.sleep(0)
+
+
+class ClockedFakeAdapter(FakeAdapter):
+    """FakeAdapter whose feed moves a ManualClock to each tick's received_ts (simulated wall time).
+
+    fail_after[i] = n makes the i-th stream() call raise AdapterError after n ticks.
+    """
+
+    def __init__(self, clock: ManualClock, *, fail_after: Sequence[int] = (), **kw: object) -> None:
+        super().__init__(clock, **kw)  # type: ignore[arg-type]
+        self.manual = clock
+        self.fail_after = list(fail_after)
+        self.stream_calls = 0
+
+    async def stream(self, instrument_keys: Sequence[str]) -> AsyncIterator[FeedEvent]:
+        call = self.stream_calls
+        self.stream_calls += 1
+        limit = self.fail_after[call] if call < len(self.fail_after) else None
+        sent = 0
+        async for event in super().stream(instrument_keys):
+            if isinstance(event, Tick):
+                if limit is not None and sent >= limit:
+                    raise AdapterError("synthetic feed failure")
+                sent += 1
+                if event.received_ts > self.manual.now():
+                    self.manual.set(event.received_ts)
+            yield event
+
+
+def cfg_in(tmp_path: Path, *, broker: str = "fake") -> LoadedConfig:
+    """Repo config with every runtime path pointed into tmp_path."""
+    cfg = load_config(default_config_dir(), env=EnvSettings(omf_broker=broker))  # type: ignore[arg-type]
+    paths = cfg.app.paths.model_copy(
+        update={
+            "data_dir": tmp_path / "var",
+            "recordings_dir": tmp_path / "var" / "recordings",
+            "db_path": tmp_path / "var" / "omf.duckdb",
+        }
+    )
+    return dataclasses.replace(cfg, app=cfg.app.model_copy(update={"paths": paths}))
