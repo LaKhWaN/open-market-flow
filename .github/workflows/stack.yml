@@ -1,0 +1,22 @@
+name: stack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Repository guard (no market data, no secrets, synthetic fixtures)
+        run: bash scripts/guard_repo.sh
+      - name: Script self-tests
+        run: |
+          uv sync --project backend --frozen
+          uv run --project backend pytest scripts/tests -q
