@@ -1,0 +1,2169 @@
+{
+  "components": {
+    "schemas": {
+      "AuthStatusOut": {
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "analytics_token",
+              "access_token",
+              "none"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "method",
+          "expires_at",
+          "message"
+        ],
+        "title": "AuthStatusOut",
+        "type": "object"
+      },
+      "BoardRow": {
+        "properties": {
+          "ltp": {
+            "title": "Ltp",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_in_top": {
+            "title": "New In Top",
+            "type": "boolean"
+          },
+          "pct_change": {
+            "title": "Pct Change",
+            "type": "number"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rank_change": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Change"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "setup_label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "long_buildup",
+                  "short_buildup",
+                  "short_covering",
+                  "long_unwinding",
+                  "no_clear_signal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Label"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Spark",
+            "type": "array"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rank",
+          "rank_change",
+          "new_in_top",
+          "symbol",
+          "name",
+          "sector",
+          "ltp",
+          "pct_change",
+          "strength",
+          "setup_label",
+          "quality",
+          "spark"
+        ],
+        "title": "BoardRow",
+        "type": "object"
+      },
+      "Breadth": {
+        "properties": {
+          "bearish": {
+            "title": "Bearish",
+            "type": "integer"
+          },
+          "bullish": {
+            "title": "Bullish",
+            "type": "integer"
+          },
+          "choppy": {
+            "title": "Choppy",
+            "type": "integer"
+          },
+          "down": {
+            "title": "Down",
+            "type": "integer"
+          },
+          "majority": {
+            "enum": [
+              "up",
+              "down",
+              "mixed"
+            ],
+            "title": "Majority",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "up": {
+            "title": "Up",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "up",
+          "down",
+          "unchanged",
+          "bullish",
+          "bearish",
+          "choppy",
+          "majority"
+        ],
+        "title": "Breadth",
+        "type": "object"
+      },
+      "CandleOut": {
+        "properties": {
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "oi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oi"
+          },
+          "open": {
+            "title": "Open",
+            "type": "number"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ts",
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "oi"
+        ],
+        "title": "CandleOut",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthOut": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "version"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "LiquidityLevel": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "swing_high",
+              "swing_low",
+              "equal_highs",
+              "equal_lows",
+              "prev_day_high",
+              "prev_day_low"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "member_ts": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Member Ts",
+            "type": "array"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "side": {
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "swept_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swept At"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "side",
+          "price",
+          "created_at",
+          "swept_at",
+          "member_ts"
+        ],
+        "title": "LiquidityLevel",
+        "type": "object"
+      },
+      "MapPoint": {
+        "properties": {
+          "banned": {
+            "title": "Banned",
+            "type": "boolean"
+          },
+          "direction": {
+            "enum": [
+              "bullish",
+              "bearish",
+              "choppy"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "pct_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Change"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "signed_strength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Strength"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "sector",
+          "direction",
+          "pct_change",
+          "signed_strength",
+          "banned"
+        ],
+        "title": "MapPoint",
+        "type": "object"
+      },
+      "MarketSnapshot": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "banned": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Banned",
+            "type": "array"
+          },
+          "bearish": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Bearish",
+            "type": "array"
+          },
+          "breadth": {
+            "$ref": "#/components/schemas/Breadth"
+          },
+          "bullish": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Bullish",
+            "type": "array"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "object"
+          },
+          "map": {
+            "items": {
+              "$ref": "#/components/schemas/MapPoint"
+            },
+            "title": "Map",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "live",
+              "replay"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorFlow"
+            },
+            "title": "Sectors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "mode",
+          "breadth",
+          "sectors",
+          "bullish",
+          "bearish",
+          "map",
+          "banned",
+          "excluded"
+        ],
+        "title": "MarketSnapshot",
+        "type": "object"
+      },
+      "MethodologyOut": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown",
+          "config"
+        ],
+        "title": "MethodologyOut",
+        "type": "object"
+      },
+      "OiInfo": {
+        "properties": {
+          "fut_price_change_pct": {
+            "title": "Fut Price Change Pct",
+            "type": "number"
+          },
+          "future_symbol": {
+            "title": "Future Symbol",
+            "type": "string"
+          },
+          "label": {
+            "enum": [
+              "long_buildup",
+              "short_buildup",
+              "short_covering",
+              "long_unwinding",
+              "no_clear_signal"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "oi_change_pct": {
+            "title": "Oi Change Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "oi_change_pct",
+          "fut_price_change_pct",
+          "future_symbol"
+        ],
+        "title": "OiInfo",
+        "type": "object"
+      },
+      "OrderBlock": {
+        "properties": {
+          "bos_ts": {
+            "format": "date-time",
+            "title": "Bos Ts",
+            "type": "string"
+          },
+          "broken_swing_price": {
+            "title": "Broken Swing Price",
+            "type": "number"
+          },
+          "candle_ts": {
+            "format": "date-time",
+            "title": "Candle Ts",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "bullish",
+              "bearish"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "displacement": {
+            "enum": [
+              "fvg",
+              "range"
+            ],
+            "title": "Displacement",
+            "type": "string"
+          },
+          "formed_at": {
+            "format": "date-time",
+            "title": "Formed At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invalidated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invalidated At"
+          },
+          "state": {
+            "enum": [
+              "untested",
+              "tested",
+              "invalid"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "tested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tested At"
+          },
+          "zone_high": {
+            "title": "Zone High",
+            "type": "number"
+          },
+          "zone_low": {
+            "title": "Zone Low",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "candle_ts",
+          "bos_ts",
+          "formed_at",
+          "broken_swing_price",
+          "zone_low",
+          "zone_high",
+          "displacement",
+          "state",
+          "tested_at",
+          "invalidated_at"
+        ],
+        "title": "OrderBlock",
+        "type": "object"
+      },
+      "Quality": {
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/QualityComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "components"
+        ],
+        "title": "Quality",
+        "type": "object"
+      },
+      "QualityComponent": {
+        "properties": {
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "name": {
+            "enum": [
+              "strength",
+              "market_alignment",
+              "sector_alignment",
+              "zone_proximity",
+              "room_to_risk",
+              "oi_confirmation"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "weight",
+          "contribution",
+          "note"
+        ],
+        "title": "QualityComponent",
+        "type": "object"
+      },
+      "RecordingSessionOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "has_ticks": {
+            "title": "Has Ticks",
+            "type": "boolean"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes",
+          "has_ticks"
+        ],
+        "title": "RecordingSessionOut",
+        "type": "object"
+      },
+      "ReferenceLevels": {
+        "properties": {
+          "invalidation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invalidation"
+          },
+          "next1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next1"
+          },
+          "next2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next2"
+          },
+          "next_source": {
+            "enum": [
+              "liquidity",
+              "swing",
+              "none"
+            ],
+            "title": "Next Source",
+            "type": "string"
+          },
+          "room_to_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room To Risk"
+          }
+        },
+        "required": [
+          "invalidation",
+          "next1",
+          "next2",
+          "next_source",
+          "room_to_risk"
+        ],
+        "title": "ReferenceLevels",
+        "type": "object"
+      },
+      "ReplayControlIn": {
+        "properties": {
+          "action": {
+            "enum": [
+              "play",
+              "pause",
+              "step",
+              "seek",
+              "speed",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "minute": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{2}:\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minute"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ReplayControlIn",
+        "type": "object"
+      },
+      "ReplayStartIn": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "speed": {
+            "default": 1.0,
+            "maximum": 60.0,
+            "minimum": 0.5,
+            "title": "Speed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "title": "ReplayStartIn",
+        "type": "object"
+      },
+      "ReplayState": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "first_minute": {
+            "title": "First Minute",
+            "type": "string"
+          },
+          "last_minute": {
+            "title": "Last Minute",
+            "type": "string"
+          },
+          "minute": {
+            "title": "Minute",
+            "type": "string"
+          },
+          "playing": {
+            "title": "Playing",
+            "type": "boolean"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "minute",
+          "playing",
+          "speed",
+          "first_minute",
+          "last_minute"
+        ],
+        "title": "ReplayState",
+        "type": "object"
+      },
+      "SectorFlow": {
+        "properties": {
+          "avg_pct_change": {
+            "title": "Avg Pct Change",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "tag": {
+            "enum": [
+              "leading",
+              "lagging",
+              "neutral"
+            ],
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sector",
+          "score",
+          "avg_pct_change",
+          "count",
+          "rank",
+          "tag"
+        ],
+        "title": "SectorFlow",
+        "type": "object"
+      },
+      "StatusOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "broker": {
+            "$ref": "#/components/schemas/AuthStatusOut"
+          },
+          "freshness": {
+            "enum": [
+              "LIVE",
+              "STALE",
+              "REPLAY",
+              "MARKET_CLOSED",
+              "HOLIDAY"
+            ],
+            "title": "Freshness",
+            "type": "string"
+          },
+          "last_tick_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Tick At"
+          },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplayState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Date"
+          },
+          "source": {
+            "enum": [
+              "live",
+              "replay"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "freshness",
+          "as_of",
+          "last_tick_at",
+          "replay",
+          "broker",
+          "session_date"
+        ],
+        "title": "StatusOut",
+        "type": "object"
+      },
+      "StockDetail": {
+        "properties": {
+          "active_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Zone Id"
+          },
+          "adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adr"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bullish",
+                  "bearish"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "board_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Rank"
+          },
+          "candles_1m": {
+            "items": {
+              "$ref": "#/components/schemas/CandleOut"
+            },
+            "title": "Candles 1M",
+            "type": "array"
+          },
+          "candles_5m": {
+            "items": {
+              "$ref": "#/components/schemas/CandleOut"
+            },
+            "title": "Candles 5M",
+            "type": "array"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/ReferenceLevels"
+          },
+          "liquidity": {
+            "items": {
+              "$ref": "#/components/schemas/LiquidityLevel"
+            },
+            "title": "Liquidity",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "oi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OiInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_blocks": {
+            "items": {
+              "$ref": "#/components/schemas/OrderBlock"
+            },
+            "title": "Order Blocks",
+            "type": "array"
+          },
+          "pct_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Change"
+          },
+          "prev_day_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Day High"
+          },
+          "prev_day_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Day Low"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrengthResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swings": {
+            "items": {
+              "$ref": "#/components/schemas/SwingPoint"
+            },
+            "title": "Swings",
+            "type": "array"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "vwap": {
+            "$ref": "#/components/schemas/VwapInfo"
+          },
+          "vwap_series": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Vwap Series",
+            "type": "array"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Why",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "symbol",
+          "name",
+          "sector",
+          "candles_1m",
+          "candles_5m",
+          "strength",
+          "pct_change",
+          "adr",
+          "vwap",
+          "vwap_series",
+          "prev_day_high",
+          "prev_day_low",
+          "swings",
+          "order_blocks",
+          "active_zone_id",
+          "liquidity",
+          "levels",
+          "oi",
+          "quality",
+          "why",
+          "board",
+          "board_rank"
+        ],
+        "title": "StockDetail",
+        "type": "object"
+      },
+      "StrengthResult": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "bullish",
+              "bearish",
+              "choppy"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "down_excursion": {
+            "title": "Down Excursion",
+            "type": "number"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "last": {
+            "title": "Last",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "move": {
+            "title": "Move",
+            "type": "number"
+          },
+          "open": {
+            "title": "Open",
+            "type": "number"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "number"
+          },
+          "up_excursion": {
+            "title": "Up Excursion",
+            "type": "number"
+          }
+        },
+        "required": [
+          "direction",
+          "strength",
+          "move",
+          "up_excursion",
+          "down_excursion",
+          "open",
+          "high",
+          "low",
+          "last"
+        ],
+        "title": "StrengthResult",
+        "type": "object"
+      },
+      "SwingPoint": {
+        "properties": {
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "high",
+              "low"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ts",
+          "price",
+          "confirmed_at"
+        ],
+        "title": "SwingPoint",
+        "type": "object"
+      },
+      "TokenIn": {
+        "properties": {
+          "token": {
+            "maxLength": 4096,
+            "minLength": 10,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenIn",
+        "type": "object"
+      },
+      "UniverseOut": {
+        "properties": {
+          "banned": {
+            "title": "Banned",
+            "type": "boolean"
+          },
+          "has_future": {
+            "title": "Has Future",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "sector",
+          "banned",
+          "has_future"
+        ],
+        "title": "UniverseOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VwapInfo": {
+        "properties": {
+          "distance_adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Adr"
+          },
+          "distance_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Pct"
+          },
+          "relation": {
+            "enum": [
+              "above",
+              "below",
+              "at",
+              "unknown"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "vwap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vwap"
+          }
+        },
+        "required": [
+          "vwap",
+          "relation",
+          "distance_pct",
+          "distance_adr"
+        ],
+        "title": "VwapInfo",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Self-hosted intraday analytics for NSE F&O stocks. Analytics tool, not investment advice.",
+    "title": "Open Market Flow",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/broker/callback": {
+      "get": {
+        "operationId": "callback_api_broker_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Callback",
+        "tags": [
+          "broker"
+        ]
+      }
+    },
+    "/api/broker/login": {
+      "get": {
+        "operationId": "login_api_broker_login_get",
+        "responses": {
+          "307": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "broker"
+        ]
+      }
+    },
+    "/api/broker/status": {
+      "get": {
+        "operationId": "status_api_broker_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "broker"
+        ]
+      }
+    },
+    "/api/broker/token": {
+      "post": {
+        "operationId": "save_token_api_broker_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Token",
+        "tags": [
+          "broker"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/methodology": {
+      "get": {
+        "operationId": "methodology_api_methodology_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodologyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Methodology",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/replay/control": {
+      "post": {
+        "operationId": "control_api_replay_control_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayControlIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Control",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/api/replay/sessions": {
+      "get": {
+        "operationId": "sessions_api_replay_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingSessionOut"
+                  },
+                  "title": "Response Sessions Api Replay Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sessions",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/api/replay/start": {
+      "post": {
+        "operationId": "start_api_replay_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/api/snapshot": {
+      "get": {
+        "operationId": "snapshot_api_snapshot_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "replay"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketSnapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Snapshot",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/status": {
+      "get": {
+        "operationId": "status_api_status_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "replay"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/stocks/{symbol}": {
+      "get": {
+        "operationId": "stock_detail_api_stocks__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "replay"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "1m",
+                    "5m"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Interval"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Stock Detail",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/stream": {
+      "get": {
+        "operationId": "stream_api_stream_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "replay"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "status / snapshot / heartbeat events"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream",
+        "tags": [
+          "stream"
+        ]
+      }
+    },
+    "/api/universe": {
+      "get": {
+        "operationId": "universe_api_universe_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UniverseOut"
+                  },
+                  "title": "Response Universe Api Universe Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Universe",
+        "tags": [
+          "market"
+        ]
+      }
+    }
+  }
+}

@@ -36,6 +36,8 @@ jobs:
         run: uv run omf config validate
       - name: Methodology doc is up to date
         run: uv run omf methodology --check --output ../docs/methodology.md
+      - name: OpenAPI schema is up to date
+        run: uv run python ../scripts/export_openapi.py --check
 
   frontend:
     name: Frontend (lint, types, tests)
