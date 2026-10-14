@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 
+from omf.config.loader import config_hash
+from omf.config.schema import AppConfig, ScoringConfig
 from omf.market_calendar.calendar import REGULAR, SessionWindow
 from omf.models import Candle, DayContext, Tick, UniverseMember
+from omf.recorder.meta import RecordingMeta
+from omf.recorder.records import DayContextRecord, MemberRecord
+from omf.recorder.writer import RecordingWriter
 from tests.fixtures.synthetic import (
     SESSION_DATE,
     make_1m_series,
@@ -115,3 +121,40 @@ class MemoryRecorder:
 
     def append_snapshot(self, snapshot_json: str) -> None:
         self.snapshots.append(snapshot_json)
+
+
+def write_recording(
+    recordings_dir: Path,
+    m: Market,
+    *,
+    backfilled_until: datetime | None = None,
+    snapshots: tuple[str, ...] = (),
+    ticks: tuple[Tick, ...] = (),
+    record_ticks: bool = True,
+) -> Path:
+    scoring = ScoringConfig()
+    meta = RecordingMeta(
+        session_date=m.session.session_date,
+        session_open=m.session.open,
+        session_close=m.session.close,
+        grace_seconds=2.0,
+        broker="fake",
+        app_version="test",
+        scoring_hash=config_hash(scoring),
+        app_hash=config_hash(AppConfig()),
+        scoring=scoring.model_dump(mode="json"),
+        universe=[MemberRecord.of(member) for member in m.universe],
+        day_context=[DayContextRecord.of(m.contexts[member.symbol]) for member in m.universe],
+        ban_list_source="disabled",
+        started_at=m.session.open,
+        backfilled_until=backfilled_until,
+        record_ticks=record_ticks,
+    )
+    writer = RecordingWriter(recordings_dir, meta)
+    writer.write_candles(m.candles)
+    if ticks:
+        writer.write_ticks(ticks)
+    for line in snapshots:
+        writer.append_snapshot(line)
+    writer.close()
+    return writer.paths.day_dir
