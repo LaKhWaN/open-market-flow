@@ -93,3 +93,36 @@ def test_upstox_guide_links_official_docs(url: str) -> None:
 
 def test_redirect_uri_port_matches_compose_default() -> None:
     assert '"${OMF_BIND:-127.0.0.1}:${OMF_PORT:-8000}:8080"' in read("docker-compose.yml")
+
+
+def test_disclaimer_core_statements() -> None:
+    text = read("DISCLAIMER.md")
+    for phrase in ("not investment advice", "SEBI", "chart interpretation", "personal use", "AS IS"):
+        assert phrase in text, phrase
+
+
+def test_contributing_rules() -> None:
+    text = read("CONTRIBUTING.md")
+    for phrase in (
+        "synthetic",
+        "scripts/guard_repo.sh",
+        "omf methodology",
+        "MarketDataAdapter",
+        "Never invent API fields",
+        "no-lookahead",
+    ):
+        assert phrase in text, phrase
+    for banned in ('"buy"', '"sell"', '"target"', '"sure-shot"', '"recommendation"'):
+        assert banned in text, f"wording rules must list {banned}"
+
+
+def test_notice_keeps_lightweight_charts_attribution() -> None:
+    text = read("NOTICE")
+    assert "TradingView Lightweight Charts" in text
+    assert "https://www.tradingview.com/" in text
+
+
+def test_security_policy_reporting_channel() -> None:
+    text = read("SECURITY.md")
+    assert "Report a vulnerability" in text
+    assert "127.0.0.1" in text
