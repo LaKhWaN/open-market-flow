@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
 import { useStream } from "../../stream/StreamContext";
@@ -6,6 +6,7 @@ import { FlowBoard } from "./FlowBoard";
 import { withDetail } from "./fromApi";
 import { DESIGN } from "./layout";
 import { generateMockMarket } from "./mock";
+import { findStock } from "./search";
 import { StockModal } from "./StockModal";
 import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
 import { loadPref, nextPref, resolveTheme, savePref, type ThemePref, useSystemDark } from "./themePref";
@@ -130,6 +131,18 @@ function FlowShell({
   // Follow the open stock across minutes: the popup always shows the current minute's numbers.
   const open = openSymbol && market ? (market.stocks.find((s) => s.symbol === openSymbol) ?? null) : null;
   const sideCount = open && market ? (open.direction === "bearish" ? market.bearCount : market.bullCount) : 0;
+  const [query, setQuery] = useState("");
+  const [notFound, setNotFound] = useState(false);
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    const hit = market ? findStock(market.stocks, query) : null;
+    setNotFound(hit === null);
+    if (hit) {
+      setOpenSymbol(hit.symbol);
+      setHovered(hit.symbol);
+      setQuery("");
+    }
+  };
   const toneColor = badge.tone === "bull" ? C.bull : badge.tone === "amber" ? C.amber : C.muted;
 
   return (
@@ -148,6 +161,28 @@ function FlowShell({
           </span>
           {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>}
           <span style={{ flex: 1 }} />
+          {market && (
+            <form role="search" onSubmit={search} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="search"
+                aria-label="Find a stock"
+                placeholder="Find stock…"
+                list="omf-flow-symbols"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setNotFound(false);
+                }}
+                style={{ ...btn, cursor: "text", width: 150, textTransform: "uppercase" }}
+              />
+              <datalist id="omf-flow-symbols">
+                {market.stocks.map((s) => (
+                  <option key={s.symbol} value={s.symbol} />
+                ))}
+              </datalist>
+              {notFound && <span style={{ color: C.bear }}>No match</span>}
+            </form>
+          )}
           {actions?.(btn)}
           <button type="button" onClick={cycleTheme} style={btn} title="Theme: follows your system until you pick one">
             {`Theme: ${pref === "system" ? `System (${theme})` : pref === "light" ? "Light" : "Dark"}`}

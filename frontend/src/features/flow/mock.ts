@@ -126,6 +126,16 @@ function makeStock(symbol: string, sector: string, sectorBias: number, rand: () 
     r1,
     r2,
     profile,
+    zones: [
+      { low: zone[0], high: zone[1], side: bull ? "bullish" : "bearish", state: "untested", from: Math.round(n * 0.35), to: null, active: true },
+    ],
+    liquidity: [
+      { price: s2, kind: "swing_low", side: "below", from: Math.round(n * 0.2), to: null },
+      { price: r2, kind: "swing_high", side: "above", from: Math.round(n * 0.3), to: null },
+      { price: lo, kind: "prev_day_low", side: "below", from: 0, to: null },
+    ],
+    rankChange: null,
+    newInTop: false,
     why: [],
     strength: Math.abs(final) * (0.75 + 0.25 * Math.min(relVolume, 3)),
   };
@@ -173,8 +183,10 @@ export function generateMockMarket(seed = 20261014): FlowMarket {
     stocks: [...bullish, ...[...bearish].reverse()],
     bullish: bullish.slice(0, 20),
     bearish: bearish.slice(0, 20),
+    choppy: [],
     bullCount: bullish.length,
     bearCount: bearish.length,
+    choppyCount: 0,
     sectors,
   };
 }

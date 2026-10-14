@@ -35,6 +35,8 @@ export function StockCard({ stock, slot, active, onOpen, onHover }: Props) {
   return (
     <button
       type="button"
+      className={stock.newInTop ? "omf-flow-new" : undefined}
+      data-symbol={stock.symbol}
       style={style}
       aria-label={`${stock.symbol} ${fmtPct(stock.pct)}, ${stock.direction} rank ${stock.rank}`}
       onClick={() => onOpen(stock)}
@@ -56,9 +58,22 @@ function Symbol({ children, size }: { children: ReactNode; size: number }) {
   );
 }
 
-function RankTag({ rank, color }: { rank: number; color: string }) {
+/** Rank badge with the move since the previous minute (▲ up the board, ▼ down). */
+export function RankTag({ rank, color, change }: { rank: number; color: string; change?: number | null }) {
+  const C = usePalette();
+  const moved = change != null && change !== 0;
   return (
-    <span style={{ fontSize: 9, border: `1px solid ${color}55`, color, padding: "0 3px", borderRadius: 2, lineHeight: "13px" }}>{rankLabel(rank)}</span>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      {moved && (
+        <span
+          aria-label={`${change > 0 ? "up" : "down"} ${Math.abs(change)} since the previous minute`}
+          style={{ fontSize: 8, color: change > 0 ? C.bull : C.bear, fontWeight: 700 }}
+        >
+          {`${change > 0 ? "▲" : "▼"}${Math.abs(change)}`}
+        </span>
+      )}
+      <span style={{ fontSize: 9, border: `1px solid ${color}55`, color, padding: "0 3px", borderRadius: 2, lineHeight: "13px" }}>{rankLabel(rank)}</span>
+    </span>
   );
 }
 
@@ -125,7 +140,7 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
             <div style={{ color, fontSize: big ? 13 : 10, fontWeight: 600 }}>{fmtPct(stock.pct)}</div>
           </div>
         </div>
-        <RankTag rank={stock.rank} color={color} />
+        <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
       </div>
       {showBuildup && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 8, letterSpacing: 0.6 }}>

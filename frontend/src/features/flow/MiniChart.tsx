@@ -1,3 +1,4 @@
+import { extraLevels } from "./fromApi";
 import { SESSION_MINUTES } from "./session";
 import { usePalette, dirColor, dirMid, dirSoft, fmtPrice, minuteLabel } from "./theme";
 import type { FlowStock } from "./types";
@@ -42,7 +43,10 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
   const plotW = width - padR;
   const prev = stock.prevClose;
   const prices = stock.path.map((p) => (p == null || !prev ? null : prev * (1 + p / 100)));
-  const levelValues = [stock.s2, stock.s1, stock.r1, stock.r2, stock.zone?.[0], stock.zone?.[1]].filter((v): v is number => v != null);
+  const extras = extraLevels(stock);
+  const levelValues = [stock.s2, stock.s1, stock.r1, stock.r2, stock.zone?.[0], stock.zone?.[1], ...extras.map((l) => l.price)].filter(
+    (v): v is number => v != null,
+  );
   const known = [...prices.filter((v): v is number => v != null), ...stock.candles.flatMap((c) => [c.l, c.h]), ...levelValues, stock.price];
   const lo = Math.min(...known);
   const hi = Math.max(...known);
@@ -66,7 +70,12 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
     { key: "S1", v: stock.s1, c: C.amber },
     { key: "S2", v: stock.s2, c: C.amber },
   ].filter((l): l is { key: string; v: number; c: string } => l.v != null);
-  const tags = stock.zone ? [...levels, { key: "Z", v: stock.zone[1], c: C.ink }] : levels;
+  const tags = [
+    ...(stock.zone ? [...levels, { key: "Z", v: stock.zone[1], c: C.ink }] : levels),
+    ...extras.map((l, i) => ({ key: `L${i + 1}`, v: l.price, c: C.muted })),
+  ];
+  const zoneColor = (side: "bullish" | "bearish") => (side === "bullish" ? C.bull : C.bear);
+  const zoneFill = (side: "bullish" | "bearish") => dirMid(C, side);
 
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
@@ -74,7 +83,37 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
       {levels.map((l) => (
         <line key={l.key} x1={0} x2={plotW} y1={y(l.v)} y2={y(l.v)} stroke={l.c === C.amber ? C.amber : C.muted} strokeWidth={0.6} strokeDasharray="3 3" opacity={0.7} />
       ))}
-      {stock.zone && (
+      {stock.liquidity.map((l, i) => {
+        const end = l.to ?? lastT;
+        return (
+          <line
+            key={`liq-${i}`}
+            x1={x(l.from)}
+            x2={x(Math.max(end, l.from + 1))}
+            y1={y(l.price)}
+            y2={y(l.price)}
+            stroke={l.side === "above" ? C.bear : C.bull}
+            strokeWidth={0.7}
+            strokeDasharray="1 2"
+            opacity={l.to == null ? 0.7 : 0.3}
+          />
+        );
+      })}
+      {stock.zones.map((z, i) => (
+        <rect
+          key={`zone-${i}`}
+          x={x(z.from)}
+          width={Math.max(3, x(z.to ?? lastT) - x(z.from))}
+          y={y(z.high)}
+          height={Math.max(2, y(z.low) - y(z.high))}
+          fill={zoneFill(z.side)}
+          opacity={z.active ? 0.6 : z.state === "invalid" ? 0.18 : 0.35}
+          stroke={zoneColor(z.side)}
+          strokeWidth={z.active ? 0.9 : 0.5}
+          strokeDasharray={z.state === "invalid" ? "2 2" : undefined}
+        />
+      ))}
+      {stock.zone && stock.zones.length === 0 && (
         <rect
           x={x(zoneStart)}
           width={Math.max(4, x(lastT) - x(zoneStart))}

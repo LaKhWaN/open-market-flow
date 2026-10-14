@@ -22,6 +22,28 @@ export interface ProfileBin {
   down: number;
 }
 
+/** An order-block zone over the part of the day it existed. Minutes count from the session open. */
+export interface Zone {
+  low: number;
+  high: number;
+  side: "bullish" | "bearish";
+  state: "untested" | "tested" | "invalid";
+  from: number;
+  /** Minute it was invalidated; null while it still stands. */
+  to: number | null;
+  /** The zone behind the current setup. */
+  active: boolean;
+}
+
+/** A liquidity level (swing / equal highs-lows / previous day) from creation until swept. */
+export interface LiquidityMark {
+  price: number;
+  kind: string;
+  side: "above" | "below";
+  from: number;
+  to: number | null;
+}
+
 export interface FlowStock {
   symbol: string;
   name: string;
@@ -56,6 +78,13 @@ export interface FlowStock {
   r1: number | null;
   r2: number | null;
   profile: ProfileBin[];
+  /** Every zone of the day (empty until detail is loaded). */
+  zones: Zone[];
+  liquidity: LiquidityMark[];
+  /** Places moved since the previous minute (+ = up the board); null when new or off the board. */
+  rankChange: number | null;
+  /** Entered the highlighted top of its board this minute. */
+  newInTop: boolean;
   /** Plain-language reasons from the engine ("why it's here"); empty until detail is loaded. */
   why: string[];
 }
@@ -75,7 +104,10 @@ export interface FlowMarket {
   stocks: FlowStock[];
   bullish: FlowStock[];
   bearish: FlowStock[];
+  /** Stocks with no clear one-sided move, largest % move first. */
+  choppy: FlowStock[];
   bullCount: number;
   bearCount: number;
+  choppyCount: number;
   sectors: SectorFlow[];
 }

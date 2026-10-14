@@ -340,6 +340,10 @@ function Counts({ market }: { market: FlowMarket }) {
       <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bull }}>{market.bullCount}</div>
       <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted, marginTop: 6 }}>▼ BEARISH</div>
       <div style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1, color: C.bear }}>{market.bearCount}</div>
+      <div style={{ position: "absolute", right: DESIGN.collectorW + 4, top: 34, textAlign: "right", whiteSpace: "nowrap" }}>
+        <div style={{ fontSize: 9, letterSpacing: 1.5, color: C.muted }}>◆ CHOPPY</div>
+        <div style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 1, color: C.muted }}>{market.choppyCount}</div>
+      </div>
     </div>
   );
 }

@@ -26,6 +26,23 @@
   }
 }
 
+/* A stock that just entered the top of its board glows for a few seconds. */
+@keyframes omf-flow-new {
+  0%,
+  60% {
+    outline: 3px solid var(--omf-flow-highlight, #e3b341);
+    outline-offset: 1px;
+  }
+  100% {
+    outline: 3px solid transparent;
+    outline-offset: 1px;
+  }
+}
+
+.omf-flow-new {
+  animation: omf-flow-new 3s ease-out 1;
+}
+
 .omf-flow-dash {
   stroke-dasharray: 3 21;
   stroke-linecap: round;
@@ -45,6 +62,10 @@
   .omf-flow-pulse,
   .omf-flow-band {
     animation: none;
+  }
+  .omf-flow-new {
+    animation: none;
+    outline: 2px solid var(--omf-flow-highlight, #e3b341);
   }
   .omf-flow-dash {
     stroke-dasharray: none;

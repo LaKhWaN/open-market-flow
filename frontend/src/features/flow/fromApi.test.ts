@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FlowSnapshot, StockDetail } from "../../api/types";
 import { detailAlphaFixture, snapshotFixture } from "../../test/fixtures";
-import { toFlowMarket, withDetail } from "./fromApi";
+import { extraLevels, toFlowMarket, withDetail } from "./fromApi";
 
 const OPEN = "2026-10-13T09:15:00+05:30";
 
@@ -115,5 +115,39 @@ describe("withDetail", () => {
   it("has no zone when the detail has no active zone", () => {
     const s = withDetail(base, { ...detailAlphaFixture, active_zone_id: null }, OPEN);
     expect(s.zone).toBeNull();
+  });
+});
+
+describe("zones, liquidity, rank change and choppy", () => {
+  it("maps every zone and liquidity level on the session clock", () => {
+    const s = withDetail(toFlowMarket(snapshotFixture, FLOW).bullish[0], detailAlphaFixture, OPEN);
+    expect(s.zones).toEqual([
+      { low: 825.4, high: 832.4, side: "bearish", state: "invalid", from: 20, to: 40, active: false },
+      { low: 825.0, high: 826.6, side: "bullish", state: "untested", from: 40, to: null, active: true },
+    ]);
+    expect(s.liquidity[0]).toEqual({ price: 832.4, kind: "swing_high", side: "above", from: 25, to: 40 });
+    expect(s.liquidity).toHaveLength(4);
+  });
+
+  it("picks up to three unswept levels beyond the setup's own levels", () => {
+    const s = withDetail(toFlowMarket(snapshotFixture, FLOW).bullish[0], detailAlphaFixture, OPEN);
+    expect(extraLevels(s).map((l) => l.price)).toEqual([815.2]);
+  });
+
+  it("carries rank change and new-in-top from the board rows", () => {
+    const rows = snapshotFixture.bullish.map((r, i) => ({ ...r, rank_change: i === 0 ? 2 : null, new_in_top: i === 1 }));
+    const m = toFlowMarket({ ...snapshotFixture, bullish: rows }, FLOW);
+    expect(m.bullish.map((s) => [s.rankChange, s.newInTop])).toEqual([
+      [2, false],
+      [null, true],
+      [null, false],
+    ]);
+  });
+
+  it("lists choppy stocks by size of move with a zero score", () => {
+    const m = toFlowMarket(snapshotFixture, FLOW);
+    expect(m.choppyCount).toBe(2);
+    expect(m.choppy.map((s) => s.symbol)).toEqual(["GOLF", "FOXTROT"]);
+    expect(m.choppy.every((s) => s.score === 0 && s.direction === "neutral")).toBe(true);
   });
 });

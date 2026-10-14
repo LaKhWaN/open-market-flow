@@ -1,6 +1,6 @@
 // Maps the backend's minute (snapshot + flow, plus stock detail where loaded) onto the board's view model.
 import type { BoardRow, FlowSnapshot, MarketSnapshot, OiLabel, StockDetail } from "../../api/types";
-import type { Buildup, Direction, FlowMarket, FlowStock, SectorFlow } from "./types";
+import type { Buildup, Direction, FlowMarket, FlowStock, LiquidityMark, SectorFlow } from "./types";
 
 const BUILDUP: Record<OiLabel, Buildup | null> = {
   long_buildup: "LONG BUILD-UP",
@@ -43,7 +43,7 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
       sector: point?.sector ?? f.sector,
       direction,
       rank: row?.rank ?? 0,
-      score: row?.quality ?? null,
+      score: row?.quality ?? (direction === "neutral" ? 0 : null),
       percentile: direction === "neutral" ? null : Math.round((1 - fromTop / n) * 1000) / 10,
       prevClose,
       price,
@@ -64,6 +64,10 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
       s2: null,
       r1: null,
       r2: null,
+      zones: [],
+      liquidity: [],
+      rankChange: row?.rank_change ?? null,
+      newInTop: row?.new_in_top ?? false,
       profile: (flow.profiles[f.symbol] ?? []).map((b) => ({ price: (b.price_low + b.price_high) / 2, up: b.up_volume, down: b.down_volume })),
       why: [],
     };
@@ -80,14 +84,18 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
     .map((sec) => ({ name: sec.sector, pct: sec.avg_pct_change, members: (members.get(sec.sector) ?? []).sort((a, b) => b - a) }))
     .sort((a, b) => b.pct - a.pct);
 
+  const choppy = stocks.filter((s) => s.direction === "neutral" && s.pct != null).sort((a, b) => Math.abs(b.pct ?? 0) - Math.abs(a.pct ?? 0));
+
   return {
     asOf: ist.format(new Date(snap.as_of)),
     minutes: flow.minutes,
     stocks,
     bullish: board(snap.bullish),
     bearish: board(snap.bearish),
+    choppy,
     bullCount: snap.breadth.bullish,
     bearCount: snap.breadth.bearish,
+    choppyCount: snap.breadth.choppy,
     sectors,
   };
 }
@@ -114,6 +122,31 @@ export function withDetail(stock: FlowStock, detail: StockDetail, sessionOpen: s
     s2: bearish ? next2 : null,
     r1: bearish ? invalidation : next1,
     r2: bearish ? null : next2,
+    zones: detail.order_blocks.map((ob) => ({
+      low: ob.zone_low,
+      high: ob.zone_high,
+      side: ob.direction,
+      state: ob.state,
+      from: minutesFrom(sessionOpen, ob.formed_at),
+      to: ob.invalidated_at ? minutesFrom(sessionOpen, ob.invalidated_at) : null,
+      active: ob.id === detail.active_zone_id,
+    })),
+    liquidity: detail.liquidity.map((l) => ({
+      price: l.price,
+      kind: l.kind,
+      side: l.side,
+      from: minutesFrom(sessionOpen, l.created_at),
+      to: l.swept_at ? minutesFrom(sessionOpen, l.swept_at) : null,
+    })),
     why: detail.why,
   };
+}
+
+/** Up to three still-standing liquidity levels that are not already the setup's S/R levels, nearest first. */
+export function extraLevels(stock: FlowStock, max = 3): LiquidityMark[] {
+  const taken = [stock.s1, stock.s2, stock.r1, stock.r2].filter((v): v is number => v != null);
+  return stock.liquidity
+    .filter((l) => l.to == null && !taken.some((v) => Math.abs(v - l.price) < 1e-6))
+    .sort((a, b) => Math.abs(a.price - stock.price) - Math.abs(b.price - stock.price))
+    .slice(0, max);
 }
