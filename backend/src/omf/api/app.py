@@ -11,7 +11,7 @@ from fastapi import FastAPI
 
 from omf import __version__
 from omf.adapters.base import MarketDataAdapter
-from omf.api import routes_market, routes_meta, routes_replay, sse
+from omf.api import routes_broker, routes_market, routes_meta, routes_replay, sse
 from omf.api.deps import AppServices
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.market_calendar.clock import Clock
@@ -78,4 +78,5 @@ def create_app(
     app.include_router(routes_market.router)
     app.include_router(sse.router)
     app.include_router(routes_replay.router)
+    app.include_router(routes_broker.router)
     return app
