@@ -27,10 +27,18 @@ from tests.unit.runtime.helpers import ClockedFakeAdapter, ClockSleep, cfg_in
 async def test_live_recording_replays_identically(tmp_path: Path, fail_after: tuple[int, ...]) -> None:
     cfg = cfg_in(tmp_path)
     clock = ManualClock(ts("10:00"))
-    clock.advance(20)                                       # start mid-session → backfill path exercised
+    clock.advance(20)  # start mid-session → backfill path exercised
     adapter = ClockedFakeAdapter(clock, fail_after=fail_after, stream_until=time(10, 30))
-    live = LiveSession(cfg, EnvSettings(), adapter, clock, calendar=TradingCalendar(cfg.calendar, cfg.app.session),
-                       sleep=ClockSleep(clock), timer_interval=0.01, reconnect_delays=(3.0,))
+    live = LiveSession(
+        cfg,
+        EnvSettings(),
+        adapter,
+        clock,
+        calendar=TradingCalendar(cfg.calendar, cfg.app.session),
+        sleep=ClockSleep(clock),
+        timer_interval=0.01,
+        reconnect_delays=(3.0,),
+    )
     await live.run(stop_at=ts("10:30") + timedelta(seconds=2))
 
     day_dir = RecordingPaths.for_date(live.recordings_dir, SESSION_DATE).day_dir

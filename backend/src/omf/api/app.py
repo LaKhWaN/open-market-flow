@@ -1,0 +1,79 @@
+"""FastAPI application factory (contracts §7.1)."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
+
+from fastapi import FastAPI
+
+from omf import __version__
+from omf.adapters.base import MarketDataAdapter
+from omf.api import routes_market, routes_meta
+from omf.api.deps import AppServices
+from omf.config.loader import EnvSettings, LoadedConfig
+from omf.market_calendar.clock import Clock
+from omf.runtime.live import LiveSession, build_live_session
+from omf.runtime.replay_session import ReplayManager
+
+
+def create_app(
+    loaded: LoadedConfig,
+    env: EnvSettings,
+    *,
+    clock: Clock | None = None,
+    adapter: MarketDataAdapter | None = None,
+    live: LiveSession | None = None,
+    start_live: bool = True,
+    dev_cors: bool = False,
+) -> FastAPI:
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="omf-engine")
+    if live is None:
+        live = build_live_session(loaded, env, clock=clock, adapter=adapter, executor=executor)
+    loaded = live.cfg  # fake mode redirects paths (omf.runtime.fake_clock.fake_config)
+    replay = ReplayManager(live.recordings_dir, executor=executor)
+    services = AppServices(
+        loaded=loaded,
+        env=env,
+        clock=live.clock,
+        adapter=live.adapter,
+        calendar=live.calendar,
+        live=live,
+        replay=replay,
+        executor=executor,
+        version=__version__,
+    )
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        task = asyncio.create_task(live.run(), name="omf-live") if start_live else None
+        try:
+            yield
+        finally:
+            live.stop()
+            if task is not None:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+            await replay.stop()
+            live.events.close()
+            aclose = getattr(live.adapter, "aclose", None)
+            if aclose is not None:
+                await aclose()
+            executor.shutdown(wait=False, cancel_futures=True)
+
+    app = FastAPI(
+        title="Open Market Flow",
+        version=__version__,
+        description="Self-hosted intraday analytics for NSE F&O stocks. Analytics tool, not investment advice.",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redoc_url=None,
+    )
+    app.state.services = services
+    app.include_router(routes_meta.router)
+    app.include_router(routes_market.router)
+    return app
