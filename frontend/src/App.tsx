@@ -1,7 +1,29 @@
-export function App() {
+import { Route, Routes, useLocation } from "react-router";
+import type { Source } from "./api/types";
+import { AppShell } from "./components/layout/AppShell";
+import { Dashboard } from "./pages/Dashboard";
+import { MethodologyPage } from "./pages/MethodologyPage";
+import { NotFound } from "./pages/NotFound";
+import { ReplayPage } from "./pages/ReplayPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { StreamProvider } from "./stream/StreamContext";
+import type { StreamOptions } from "./stream/useSnapshotStream";
+
+export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
+  const { pathname } = useLocation();
+  const source: Source = pathname.startsWith("/replay") ? "replay" : "live";
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="px-4 py-2 font-semibold">Open Market Flow</header>
-    </div>
+    // key={source}: switching live <-> replay gets a fresh stream and fresh state.
+    <StreamProvider key={source} source={source} options={streamOptions}>
+      <AppShell>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/replay" element={<ReplayPage />} />
+          <Route path="/methodology" element={<MethodologyPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AppShell>
+    </StreamProvider>
   );
 }
