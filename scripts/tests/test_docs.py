@@ -144,3 +144,11 @@ def test_issue_templates_warn_about_secrets_and_data(name: str) -> None:
     text = read(f".github/ISSUE_TEMPLATE/{name}")
     assert "token" in text.lower()
     assert "market data" in text.lower()
+
+
+def test_architecture_doc_covers_modules_and_rules() -> None:
+    text = read("docs/architecture.md")
+    for module in ("adapters/", "candles/", "history/", "recorder/", "engine/", "runtime/", "api/", "market_calendar/", "reference/"):
+        assert module in text, module
+    for phrase in ("live and replay", "bucket start", "127.0.0.1", "nginx"):
+        assert phrase in text.lower() or phrase in text, phrase
