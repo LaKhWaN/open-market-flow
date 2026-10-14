@@ -80,6 +80,8 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<vo
         return json(route, live ? statusLive : replayStatus);
       case "/api/snapshot":
         return live && withSnapshot ? json(route, snapshot) : json(route, { detail: "No snapshot yet" }, 404);
+      case "/api/journal":
+        return json(route, { trades: [], summary: { trades: 0, closed: 0, wins: 0, losses: 0, win_rate: null, net_pnl: 0 }, by_day: [], tags: [] });
       case "/api/flow":
         return live && withSnapshot ? json(route, flowFor(snapshot)) : json(route, { detail: "no snapshot yet" }, 404);
       case "/api/stocks/ALPHA":

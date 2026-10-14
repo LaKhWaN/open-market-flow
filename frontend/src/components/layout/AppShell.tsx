@@ -13,6 +13,7 @@ const LINKS = [
   { to: "/", label: "Home", end: true },
   { to: "/board", label: "Board", end: true },
   { to: "/flow", label: "Flow", end: false },
+  { to: "/journal", label: "Journal", end: false },
   { to: "/replay", label: "Replay", end: false },
   { to: "/stats", label: "Stats", end: false },
   { to: "/methodology", label: "Methodology", end: false },

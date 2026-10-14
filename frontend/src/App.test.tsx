@@ -8,7 +8,7 @@ describe("App", () => {
     renderApp("/board");
     expect(screen.getByRole("link", { name: "Open Market Flow" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const name of ["Home", "Board", "Flow", "Replay", "Methodology", "Settings"]) {
+    for (const name of ["Home", "Board", "Flow", "Journal", "Replay", "Methodology", "Settings"]) {
       expect(nav).toContainElement(screen.getByRole("link", { name }));
     }
     expect(screen.getByRole("contentinfo")).toHaveTextContent("not investment advice");

@@ -73,6 +73,7 @@ for (const [path, heading] of [
   ["/replay", "Replay"],
   ["/methodology", "Methodology"],
   ["/settings", "Settings"],
+  ["/journal", "Journal"],
 ] as const) {
   test(`${path} renders without horizontal scroll`, async ({ page }) => {
     await mockApi(page);

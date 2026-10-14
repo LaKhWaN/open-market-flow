@@ -51,3 +51,6 @@ export type FieldChangeOut = components["schemas"]["FieldChangeOut"];
 export type FieldErrorOut = components["schemas"]["FieldErrorOut"];
 export type ScoringValidateOut = components["schemas"]["ScoringValidateOut"];
 export type ScoringUpdateOut = components["schemas"]["ScoringUpdateOut"];
+export type JournalOut = components["schemas"]["JournalOut"];
+export type JournalTrade = components["schemas"]["Trade"];
+export type JournalTradeIn = components["schemas"]["TradeIn"];
