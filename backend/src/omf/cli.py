@@ -157,3 +157,46 @@ def verify_recording_command(
         f"MISMATCH at {where} (recorded {result.recorded} minutes, recomputed {result.recomputed})", err=True
     )
     raise typer.Exit(code=1)
+
+
+@app.command()
+def serve(
+    host: Annotated[
+        str | None, typer.Option("--host", help="Bind address (default: server.host from app.yaml).")
+    ] = None,
+    port: Annotated[
+        int | None, typer.Option("--port", help="Port (default: server.port from app.yaml).")
+    ] = None,
+    config_dir: ConfigDirOption = None,
+    dev_cors: Annotated[bool, typer.Option("--dev-cors", help="Allow the Vite dev server origin.")] = False,
+) -> None:
+    """Run the Open Market Flow API (and the built frontend, if present)."""
+    import uvicorn
+
+    from omf.api.app import create_app
+    from omf.api.security import BindRefused, check_bind
+
+    env = load_env()
+    try:
+        cfg = load_config(config_dir, env=env)
+    except ConfigError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    server = cfg.app.server
+    bind_host = host or server.host
+    bind_port = port or server.port
+    try:
+        check_bind(bind_host, server)
+    except BindRefused as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from exc
+    application = create_app(cfg, env, dev_cors=dev_cors)
+    uvicorn.run(
+        application,
+        host=bind_host,
+        port=bind_port,
+        log_level="info",
+        proxy_headers=server.behind_proxy,
+        forwarded_allow_ips="*" if server.behind_proxy else None,
+        timeout_graceful_shutdown=5,
+    )

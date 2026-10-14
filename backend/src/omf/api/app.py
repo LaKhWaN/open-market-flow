@@ -6,9 +6,12 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from omf import __version__
 from omf.adapters.base import MarketDataAdapter
@@ -17,7 +20,7 @@ from omf.api import routes_broker, routes_market, routes_meta, routes_replay, ss
 from omf.api.deps import AppServices
 from omf.api.routes_broker import token_store_for
 from omf.api.security import AccessControlMiddleware, install_log_redaction
-from omf.config.loader import EnvSettings, LoadedConfig
+from omf.config.loader import EnvSettings, LoadedConfig, repo_root
 from omf.market_calendar.clock import Clock
 from omf.runtime.live import LiveSession, build_live_session
 from omf.runtime.replay_session import ReplayManager
@@ -32,6 +35,7 @@ def create_app(
     live: LiveSession | None = None,
     start_live: bool = True,
     dev_cors: bool = False,
+    frontend_dist: Path | None = None,
 ) -> FastAPI:
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="omf-engine")
     if live is None:
@@ -98,4 +102,24 @@ def create_app(
     app.include_router(sse.router)
     app.include_router(routes_replay.router)
     app.include_router(routes_broker.router)
+    dist = frontend_dist if frontend_dist is not None else repo_root() / "frontend" / "dist"
+    if (dist / "index.html").is_file():
+        mount_frontend(app, dist)
     return app
+
+
+def mount_frontend(app: FastAPI, dist: Path) -> None:
+    """Serve the built SPA from the backend (no-Docker setups). Docker uses nginx instead (Plan 06)."""
+    root = dist.resolve()
+    index = root / "index.html"
+    if (root / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str) -> Response:
+        if path == "api" or path.startswith("api/"):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        candidate = (root / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(root):
+            return FileResponse(candidate)
+        return FileResponse(index)
