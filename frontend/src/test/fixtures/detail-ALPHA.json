@@ -1,0 +1,88 @@
+{
+  "as_of": "2026-10-13T10:05:00+05:30",
+  "symbol": "ALPHA",
+  "name": "Alpha Technologies",
+  "sector": "Information Technology",
+  "candles_1m": [
+    { "ts": "2026-10-13T10:00:00+05:30", "open": 838.1, "high": 839.2, "low": 837.8, "close": 838.7, "volume": 21000, "oi": null },
+    { "ts": "2026-10-13T10:01:00+05:30", "open": 838.7, "high": 840.1, "low": 838.4, "close": 839.6, "volume": 25000, "oi": null },
+    { "ts": "2026-10-13T10:02:00+05:30", "open": 839.6, "high": 839.9, "low": 837.1, "close": 837.5, "volume": 18000, "oi": null },
+    { "ts": "2026-10-13T10:03:00+05:30", "open": 837.5, "high": 838.3, "low": 836.2, "close": 838.0, "volume": 16000, "oi": null },
+    { "ts": "2026-10-13T10:04:00+05:30", "open": 838.0, "high": 839.1, "low": 837.7, "close": 838.9, "volume": 15000, "oi": null }
+  ],
+  "candles_5m": [
+    { "ts": "2026-10-13T09:15:00+05:30", "open": 821.3, "high": 823.1, "low": 819.9, "close": 822.6, "volume": 120000, "oi": null },
+    { "ts": "2026-10-13T09:20:00+05:30", "open": 822.6, "high": 826.4, "low": 822.1, "close": 825.9, "volume": 98000, "oi": null },
+    { "ts": "2026-10-13T09:25:00+05:30", "open": 825.9, "high": 832.4, "low": 825.4, "close": 831.1, "volume": 143000, "oi": null },
+    { "ts": "2026-10-13T09:30:00+05:30", "open": 831.1, "high": 831.6, "low": 826.8, "close": 827.4, "volume": 87000, "oi": null },
+    { "ts": "2026-10-13T09:35:00+05:30", "open": 827.4, "high": 828.2, "low": 825.1, "close": 826.4, "volume": 76000, "oi": null },
+    { "ts": "2026-10-13T09:40:00+05:30", "open": 826.4, "high": 826.6, "low": 825.0, "close": 825.2, "volume": 69000, "oi": null },
+    { "ts": "2026-10-13T09:45:00+05:30", "open": 825.2, "high": 830.9, "low": 825.1, "close": 830.5, "volume": 101000, "oi": null },
+    { "ts": "2026-10-13T09:50:00+05:30", "open": 830.5, "high": 835.2, "low": 830.2, "close": 834.8, "volume": 132000, "oi": null },
+    { "ts": "2026-10-13T09:55:00+05:30", "open": 834.8, "high": 838.6, "low": 833.9, "close": 838.1, "volume": 118000, "oi": null },
+    { "ts": "2026-10-13T10:00:00+05:30", "open": 838.1, "high": 840.1, "low": 836.2, "close": 838.9, "volume": 95000, "oi": null }
+  ],
+  "strength": {
+    "direction": "bullish", "strength": 1.8, "move": 17.6, "up_excursion": 18.8, "down_excursion": 1.4,
+    "open": 821.3, "high": 840.1, "low": 819.9, "last": 838.9
+  },
+  "pct_change": 2.1,
+  "adr": 9.78,
+  "vwap": { "vwap": 831.42, "relation": "above", "distance_pct": 0.9, "distance_adr": 0.766 },
+  "vwap_series": [
+    ["2026-10-13T10:00:00+05:30", 831.1],
+    ["2026-10-13T10:01:00+05:30", 831.25],
+    ["2026-10-13T10:02:00+05:30", 831.33],
+    ["2026-10-13T10:03:00+05:30", 831.38],
+    ["2026-10-13T10:04:00+05:30", 831.42]
+  ],
+  "prev_day_high": 845.6,
+  "prev_day_low": 815.2,
+  "swings": [
+    { "kind": "high", "ts": "2026-10-13T09:25:00+05:30", "price": 832.4, "confirmed_at": "2026-10-13T09:40:00+05:30" },
+    { "kind": "low", "ts": "2026-10-13T09:40:00+05:30", "price": 825.0, "confirmed_at": "2026-10-13T09:55:00+05:30" }
+  ],
+  "order_blocks": [
+    {
+      "id": "ALPHA-bearish-0925", "direction": "bearish",
+      "candle_ts": "2026-10-13T09:25:00+05:30", "bos_ts": "2026-10-13T09:30:00+05:30", "formed_at": "2026-10-13T09:35:00+05:30",
+      "broken_swing_price": 826.9, "zone_low": 825.4, "zone_high": 832.4, "displacement": "range",
+      "state": "invalid", "tested_at": "2026-10-13T09:50:00+05:30", "invalidated_at": "2026-10-13T09:55:00+05:30"
+    },
+    {
+      "id": "ALPHA-bullish-0940", "direction": "bullish",
+      "candle_ts": "2026-10-13T09:40:00+05:30", "bos_ts": "2026-10-13T09:50:00+05:30", "formed_at": "2026-10-13T09:55:00+05:30",
+      "broken_swing_price": 832.4, "zone_low": 825.0, "zone_high": 826.6, "displacement": "fvg",
+      "state": "untested", "tested_at": null, "invalidated_at": null
+    }
+  ],
+  "active_zone_id": "ALPHA-bullish-0940",
+  "liquidity": [
+    { "id": "ALPHA-swing_high-0925", "kind": "swing_high", "side": "above", "price": 832.4, "created_at": "2026-10-13T09:40:00+05:30", "swept_at": "2026-10-13T09:55:00+05:30", "member_ts": ["2026-10-13T09:25:00+05:30"] },
+    { "id": "ALPHA-swing_low-0940", "kind": "swing_low", "side": "below", "price": 825.0, "created_at": "2026-10-13T09:55:00+05:30", "swept_at": null, "member_ts": ["2026-10-13T09:40:00+05:30"] },
+    { "id": "ALPHA-prev_day_high", "kind": "prev_day_high", "side": "above", "price": 845.6, "created_at": "2026-10-13T09:15:00+05:30", "swept_at": null, "member_ts": [] },
+    { "id": "ALPHA-prev_day_low", "kind": "prev_day_low", "side": "below", "price": 815.2, "created_at": "2026-10-13T09:15:00+05:30", "swept_at": null, "member_ts": [] }
+  ],
+  "levels": { "invalidation": 825.0, "next1": 845.6, "next2": null, "next_source": "liquidity", "room_to_risk": 0.482 },
+  "oi": { "label": "long_buildup", "oi_change_pct": 6.4, "fut_price_change_pct": 2.05, "future_symbol": "ALPHA FUT 27 OCT 26" },
+  "quality": {
+    "total": 68.5,
+    "components": [
+      { "name": "strength", "value": 0.95, "weight": 0.3, "contribution": 28.5, "note": "Stronger than 95% of ranked stocks" },
+      { "name": "market_alignment", "value": 1.0, "weight": 0.15, "contribution": 15.0, "note": "Breadth majority is up" },
+      { "name": "sector_alignment", "value": 1.0, "weight": 0.15, "contribution": 15.0, "note": "Information Technology score +1.51" },
+      { "name": "zone_proximity", "value": 0.0, "weight": 0.15, "contribution": 0.0, "note": "Price is 2.52 ADR from the active zone" },
+      { "name": "room_to_risk", "value": 0.0, "weight": 0.15, "contribution": 0.0, "note": "Room-to-risk 0.48 is below 0.5" },
+      { "name": "oi_confirmation", "value": 1.0, "weight": 0.1, "contribution": 10.0, "note": "Long build-up agrees with direction" }
+    ]
+  },
+  "why": [
+    "Up 2.10% from previous close; the move from open is 1.80× its average daily range.",
+    "The move is one-sided: up-excursion 18.80 vs down-excursion 1.40.",
+    "Bullish order block 825.00–826.60 formed 09:55 after a 5-min close above 832.40 (fair value gap in the leg).",
+    "Invalidated on a 5-min close below 825.00.",
+    "Futures show long build-up (OI +6.40%, futures price +2.05%)."
+  ],
+  "board": "bullish",
+  "board_rank": 1
+}

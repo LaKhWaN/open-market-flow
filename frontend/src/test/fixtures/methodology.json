@@ -1,0 +1,9 @@
+{
+  "markdown": "# Methodology\n\nEvery number on the board has a documented definition.\n\n## Strength score\n\n`strength = move / ADR`, with `K = 2`.\n\n| Parameter | Value |\n|---|---|\n| strength.k | 2.0 |\n| board.size | 20 |\n",
+  "config": {
+    "version": 1,
+    "strength": { "k": 2.0 },
+    "board": { "size": 20, "highlight_top_n": 10, "exclude_banned": true },
+    "quality": { "weights": { "strength": 0.3, "market_alignment": 0.15 } }
+  }
+}

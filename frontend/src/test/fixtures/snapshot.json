@@ -1,0 +1,56 @@
+{
+  "as_of": "2026-10-13T10:05:00+05:30",
+  "mode": "live",
+  "breadth": { "up": 4, "down": 3, "unchanged": 0, "bullish": 3, "bearish": 2, "choppy": 2, "majority": "up" },
+  "sectors": [
+    { "sector": "Information Technology", "score": 1.505, "avg_pct_change": 1.73, "count": 2, "rank": 1, "tag": "leading" },
+    { "sector": "Automobiles", "score": 0.37, "avg_pct_change": 0.55, "count": 2, "rank": 2, "tag": "leading" },
+    { "sector": "Metals", "score": 0.0, "avg_pct_change": -0.4, "count": 1, "rank": 3, "tag": "neutral" },
+    { "sector": "Banks", "score": -1.05, "avg_pct_change": -1.24, "count": 2, "rank": 4, "tag": "lagging" }
+  ],
+  "bullish": [
+    {
+      "rank": 1, "rank_change": 2, "new_in_top": false,
+      "symbol": "ALPHA", "name": "Alpha Technologies", "sector": "Information Technology",
+      "ltp": 838.9, "pct_change": 2.1, "strength": 1.8, "setup_label": "long_buildup", "quality": 68.5,
+      "spark": [822.6, 825.9, 831.1, 827.4, 826.4, 825.2, 830.5, 834.8, 838.1, 838.9]
+    },
+    {
+      "rank": 2, "rank_change": -1, "new_in_top": false,
+      "symbol": "BRAVO", "name": "Bravo Systems", "sector": "Information Technology",
+      "ltp": 1520.4, "pct_change": 1.35, "strength": 1.21, "setup_label": "short_covering", "quality": 61.0,
+      "spark": [1500.2, 1504.9, 1511.3, 1516.0, 1520.4]
+    },
+    {
+      "rank": 3, "rank_change": null, "new_in_top": true,
+      "symbol": "CHARLIE", "name": "Charlie Motors", "sector": "Automobiles",
+      "ltp": 412.15, "pct_change": 0.98, "strength": 0.74, "setup_label": null, "quality": 44.5,
+      "spark": [408.1, 409.0, 410.6, 412.15]
+    }
+  ],
+  "bearish": [
+    {
+      "rank": 1, "rank_change": 0, "new_in_top": false,
+      "symbol": "DELTA", "name": "Delta Bank", "sector": "Banks",
+      "ltp": 268.3, "pct_change": -1.62, "strength": 1.44, "setup_label": "short_buildup", "quality": 70.0,
+      "spark": [272.4, 271.0, 269.9, 268.3]
+    },
+    {
+      "rank": 2, "rank_change": 1, "new_in_top": false,
+      "symbol": "ECHO", "name": "Echo Finance", "sector": "Banks",
+      "ltp": 95.6, "pct_change": -0.85, "strength": 0.66, "setup_label": "long_unwinding", "quality": 52.5,
+      "spark": [96.4, 96.1, 95.9, 95.6]
+    }
+  ],
+  "map": [
+    { "symbol": "ALPHA", "sector": "Information Technology", "direction": "bullish", "pct_change": 2.1, "signed_strength": 1.8, "banned": false },
+    { "symbol": "BRAVO", "sector": "Information Technology", "direction": "bullish", "pct_change": 1.35, "signed_strength": 1.21, "banned": false },
+    { "symbol": "CHARLIE", "sector": "Automobiles", "direction": "bullish", "pct_change": 0.98, "signed_strength": 0.74, "banned": false },
+    { "symbol": "DELTA", "sector": "Banks", "direction": "bearish", "pct_change": -1.62, "signed_strength": -1.44, "banned": false },
+    { "symbol": "ECHO", "sector": "Banks", "direction": "bearish", "pct_change": -0.85, "signed_strength": -0.66, "banned": false },
+    { "symbol": "FOXTROT", "sector": "Automobiles", "direction": "choppy", "pct_change": 0.12, "signed_strength": 0.0, "banned": false },
+    { "symbol": "GOLF", "sector": "Metals", "direction": "choppy", "pct_change": -0.4, "signed_strength": 0.0, "banned": true }
+  ],
+  "banned": ["GOLF"],
+  "excluded": {}
+}

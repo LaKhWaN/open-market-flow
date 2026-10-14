@@ -1,0 +1,9 @@
+[
+  { "symbol": "ALPHA", "name": "Alpha Technologies", "sector": "Information Technology", "banned": false, "has_future": true },
+  { "symbol": "BRAVO", "name": "Bravo Systems", "sector": "Information Technology", "banned": false, "has_future": true },
+  { "symbol": "CHARLIE", "name": "Charlie Motors", "sector": "Automobiles", "banned": false, "has_future": false },
+  { "symbol": "DELTA", "name": "Delta Bank", "sector": "Banks", "banned": false, "has_future": true },
+  { "symbol": "ECHO", "name": "Echo Finance", "sector": "Banks", "banned": false, "has_future": true },
+  { "symbol": "FOXTROT", "name": "Foxtrot Auto Parts", "sector": "Automobiles", "banned": false, "has_future": true },
+  { "symbol": "GOLF", "name": "Golf Metals", "sector": "Metals", "banned": true, "has_future": true }
+]

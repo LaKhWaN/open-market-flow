@@ -1,0 +1,9 @@
+{
+  "source": "replay",
+  "freshness": "REPLAY",
+  "as_of": "2026-10-12T09:16:00+05:30",
+  "last_tick_at": null,
+  "replay": { "date": "2026-10-12", "minute": "09:16", "playing": false, "speed": 1, "first_minute": "09:16", "last_minute": "15:30" },
+  "broker": { "ok": true, "method": "analytics_token", "expires_at": "2027-09-30T00:00:00+05:30", "message": "Analytics token valid" },
+  "session_date": "2026-10-12"
+}
