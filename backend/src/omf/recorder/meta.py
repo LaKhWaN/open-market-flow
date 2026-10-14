@@ -1,0 +1,77 @@
+"""meta.json: everything replay needs to reproduce a session exactly (universe, day context,
+scoring config, session window, grace, backfill boundary)."""
+
+from __future__ import annotations
+
+import os
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from omf.config.schema import ScoringConfig
+from omf.market_calendar.calendar import REGULAR, SessionWindow
+from omf.models import DayContext, UniverseMember
+from omf.recorder.layout import TMP_SUFFIX, RecordingError
+from omf.recorder.records import DayContextRecord, MemberRecord
+from omf.timeutil import ensure_ist
+
+
+class RecordingMeta(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    format_version: Literal[1] = 1
+    session_date: date
+    session_open: datetime
+    session_close: datetime
+    session_name: str = REGULAR
+    grace_seconds: float
+    broker: str
+    app_version: str
+    scoring_hash: str
+    app_hash: str
+    scoring: dict[str, Any]
+    universe: list[MemberRecord]
+    day_context: list[DayContextRecord]
+    ban_list_source: str
+    started_at: datetime
+    backfilled_until: datetime | None = None
+    record_ticks: bool = True
+    warnings: list[str] = Field(default_factory=list)
+
+    def members(self) -> list[UniverseMember]:
+        return [record.to_model() for record in self.universe]
+
+    def contexts(self) -> dict[str, DayContext]:
+        return {record.symbol: record.to_model() for record in self.day_context}
+
+    def session_window(self) -> SessionWindow:
+        return SessionWindow(
+            self.session_date,
+            ensure_ist(self.session_open),
+            ensure_ist(self.session_close),
+            None,
+            self.session_name,
+        )
+
+    def scoring_config(self) -> ScoringConfig:
+        return ScoringConfig.model_validate(self.scoring)
+
+
+def write_meta(path: Path, meta: RecordingMeta) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + TMP_SUFFIX)
+    tmp.write_text(meta.model_dump_json(indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def read_meta(path: Path) -> RecordingMeta:
+    try:
+        return RecordingMeta.model_validate_json(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise RecordingError(f"no recording metadata at {path}") from None
+    except ValidationError as exc:
+        raise RecordingError(
+            f"{path} is not a valid recording meta: {exc.error_count()} problem(s)"
+        ) from None
