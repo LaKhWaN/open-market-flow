@@ -159,6 +159,7 @@ class ServerConfig(Section):
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
     lan_access: bool = False
+    behind_proxy: bool = False  # true only inside Docker behind the bundled nginx (OMF_TRUST_PROXY=1)
 
 
 class SessionConfig(Section):

@@ -37,6 +37,7 @@ class EnvSettings(BaseSettings):
     omf_lan_password: SecretStr | None = None
     omf_config_dir: Path | None = None
     omf_broker: Literal["upstox", "fake"] | None = None
+    omf_trust_proxy: bool = False
 
 
 def repo_root() -> Path:
@@ -86,6 +87,8 @@ def load_config(config_dir: Path | None = None, env: EnvSettings | None = None) 
     calendar = _load_model(directory / CALENDAR_FILE, CalendarConfig)
     if env.omf_broker is not None:
         app = app.model_copy(update={"broker": app.broker.model_copy(update={"name": env.omf_broker})})
+    if env.omf_trust_proxy:
+        app = app.model_copy(update={"server": app.server.model_copy(update={"behind_proxy": True})})
     _cross_check(app, calendar, env)
     return LoadedConfig(
         config_dir=directory,

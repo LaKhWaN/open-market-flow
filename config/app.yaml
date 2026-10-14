@@ -4,6 +4,7 @@ server:
   host: 127.0.0.1
   port: 8000
   lan_access: false          # true requires OMF_LAN_PASSWORD in .env
+  behind_proxy: false        # Docker sets OMF_TRUST_PROXY=1; never enable on a bare host
 session:
   timezone: Asia/Kolkata
   open: "09:15"              # must equal calendar.yaml default_session.open

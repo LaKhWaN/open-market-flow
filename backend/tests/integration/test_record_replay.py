@@ -132,7 +132,9 @@ async def test_mid_session_start_matches_full_day(tmp_path: Path) -> None:
 
     mid_clock = ManualClock(at(D, time(9, 47, 30)))
     mid_adapter = FakeAdapter(mid_clock, stream_until=time(10, 15))
-    backfill = await backfill_intraday(mid_adapter, prepared.instrument_keys, mid_clock.now(), prepared.session)
+    backfill = await backfill_intraday(
+        mid_adapter, prepared.instrument_keys, mid_clock.now(), prepared.session
+    )
     assert backfill.until == at(D, time(9, 47))
     assert backfill.failed == {}
     mid = await _record_live(
@@ -150,7 +152,10 @@ async def test_mid_session_start_matches_full_day(tmp_path: Path) -> None:
 
 async def test_replay_without_ticks_falls_back_to_recorded_candles(tmp_path: Path) -> None:
     cfg = _config(tmp_path)
-    cfg = replace(cfg, app=cfg.app.model_copy(update={"recording": cfg.app.recording.model_copy(update={"ticks": False})}))
+    cfg = replace(
+        cfg,
+        app=cfg.app.model_copy(update={"recording": cfg.app.recording.model_copy(update={"ticks": False})}),
+    )
     clock = ManualClock(at(D, time(9, 15)))
     adapter = FakeAdapter(clock, stream_until=time(9, 30))
     prepared = await _prepare(tmp_path, adapter, cfg)
