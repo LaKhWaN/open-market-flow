@@ -67,3 +67,29 @@ def test_no_placeholder_markers(doc: Path) -> None:
     text = doc.read_text(encoding="utf-8")
     for marker in ("TODO", "TBD", "FIXME", "lorem ipsum", "XXX"):
         assert marker not in text, f"{doc.relative_to(ROOT)} contains {marker}"
+
+
+UPSTOX_OFFICIAL_LINKS = [
+    "https://upstox.com/developer/api-documentation/authentication/",
+    "https://upstox.com/developer/api-documentation/analytics-token/",
+    "https://upstox.com/developer/api-documentation/v3/get-market-data-feed/",
+    "https://upstox.com/developer/api-documentation/rate-limiting/",
+    "https://upstox.com/developer/api-documentation/instruments/",
+]
+
+
+def test_upstox_guide_redirect_uri_and_expiry() -> None:
+    text = read("docs/setup/upstox.md")
+    assert REDIRECT_URI in text
+    assert "03:30" in text
+    assert "UPSTOX_ANALYTICS_TOKEN" in text
+    assert "## Troubleshooting" in text
+
+
+@pytest.mark.parametrize("url", UPSTOX_OFFICIAL_LINKS)
+def test_upstox_guide_links_official_docs(url: str) -> None:
+    assert url in read("docs/setup/upstox.md")
+
+
+def test_redirect_uri_port_matches_compose_default() -> None:
+    assert '"${OMF_BIND:-127.0.0.1}:${OMF_PORT:-8000}:8080"' in read("docker-compose.yml")
