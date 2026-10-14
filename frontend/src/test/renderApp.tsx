@@ -29,6 +29,7 @@ export function defaultRoutes(): FetchRoutes {
     "/api/methodology": methodologyFixture,
     "/api/replay/sessions": sessionsFixture,
     "/api/broker/status": statusLiveFixture.broker,
+    "/api/config/scoring": { config: {}, defaults: {}, scoring_hash: "h1", fields: [], editable: true, reason: null },
   };
 }
 

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { jsonResponse } from "../test/mockFetch";
 import { defaultRoutes, renderApp } from "../test/renderApp";
@@ -66,13 +66,8 @@ describe("SettingsPage", () => {
     expect(link).toHaveAttribute("href", "/api/broker/login");
   });
 
-  it("shows the scoring parameters read-only", async () => {
+  it("hosts the scoring parameter editor", async () => {
     renderApp("/settings");
-    const section = await screen.findByRole("region", { name: "Scoring parameters" });
-    const table = await within(section).findByRole("table");
-    expect(within(table).getByRole("row", { name: /strength\.k\s*2/ })).toBeInTheDocument();
-    expect(within(table).getByRole("row", { name: /board\.size\s*20/ })).toBeInTheDocument();
-    expect(section).toHaveTextContent("config/scoring.yaml");
-    expect(within(section).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Scoring parameters" })).toBeInTheDocument();
   });
 });

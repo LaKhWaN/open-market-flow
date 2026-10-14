@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { AuthStatusOut } from "../api/types";
-import { useMethodology } from "../hooks/useMethodology";
-import { flattenConfig } from "../lib/config";
+import { ScoringEditor } from "../features/scoring/ScoringEditor";
 import { fmtDateIST, fmtTimeIST } from "../lib/format";
 
 const METHOD_TEXT: Record<AuthStatusOut["method"], string> = {
@@ -123,53 +122,12 @@ function BrokerSection() {
   );
 }
 
-function ScoringSection() {
-  const { data, error } = useMethodology();
-  const rows = data ? flattenConfig(data.config) : [];
-  return (
-    <section aria-labelledby="scoring-h" className={CARD}>
-      <h2 id="scoring-h" className="font-semibold">
-        Scoring parameters
-      </h2>
-      <p className="text-xs text-slate-400">
-        Read-only here. To change a value, edit config/scoring.yaml and restart the app; the Methodology page updates
-        with it.
-      </p>
-      {error && (
-        <p role="alert" className={ALERT}>
-          {error}
-        </p>
-      )}
-      {data && (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead>
-              <tr className="text-xs text-slate-400">
-                <th className="px-2 py-1 font-medium">Parameter</th>
-                <th className="px-2 py-1 font-medium">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([key, value]) => (
-                <tr key={key} className="border-t border-slate-800">
-                  <td className="px-2 py-1 font-mono text-xs">{key}</td>
-                  <td className="px-2 py-1 font-mono text-xs">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-xl font-semibold">Settings</h1>
       <BrokerSection />
-      <ScoringSection />
+      <ScoringEditor />
       <section aria-labelledby="data-h" className={CARD}>
         <h2 id="data-h" className="font-semibold">
           About this data
