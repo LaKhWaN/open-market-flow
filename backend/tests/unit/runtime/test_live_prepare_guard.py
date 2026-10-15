@@ -49,3 +49,21 @@ async def test_prepare_still_caches_a_healthy_day(tmp_path: Path) -> None:
     live, _clock = live_at(tmp_path, "08:50")
     prepared = await live._prepare(SESSION_DATE)
     assert prepared.universe and prepared_path(live.cfg, date(2026, 1, 5)).exists()
+
+
+async def test_prepare_not_cached_when_most_stocks_have_no_previous_close(tmp_path: Path) -> None:
+    # 2026-10-15: prepared at 01:06 IST, before the broker had yesterday's daily candle; every previous
+    # close was missing and the cached day showed empty boards at the open.
+    live, _clock = live_at(tmp_path, "08:50")
+    original = live.adapter.get_daily_history
+
+    async def without_previous_day(key: str, start: date, end: date) -> list[object]:
+        return [c for c in await original(key, start, end) if c.ts.date() < date(2026, 1, 2)]
+
+    async def no_minutes(*_a: object, **_k: object) -> list[object]:
+        return []
+
+    _patch(live, get_daily_history=without_previous_day, get_minute_history=no_minutes)
+    with pytest.raises(AdapterError, match="previous close"):
+        await live._prepare(SESSION_DATE)
+    assert not prepared_path(live.cfg, SESSION_DATE).exists()

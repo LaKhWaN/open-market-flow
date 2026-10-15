@@ -5,16 +5,17 @@ into the recording's meta.json, so replay never needs the broker or the history 
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from omf.adapters.base import AdapterError, MarketDataAdapter
+from omf.adapters.base import AdapterError, MarketDataAdapter, MinuteHistory
 from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.config.loader import EnvSettings, LoadedConfig
@@ -22,13 +23,13 @@ from omf.history.day_context import build_day_context
 from omf.history.store import HistoryStore, sync_daily_history
 from omf.market_calendar.calendar import SessionWindow, TradingCalendar
 from omf.market_calendar.clock import Clock, WallClock
-from omf.models import DayContext, UniverseMember
+from omf.models import Candle, DayContext, UniverseMember
 from omf.recorder.records import DayContextRecord, MemberRecord
 from omf.reference.ban_list import BanList, BanSource, fetch_ban_list
 from omf.reference.corporate_actions import CorporateAction, load_corporate_actions
 from omf.reference.sectors import load_sectors
 from omf.reference.universe import build_universe
-from omf.timeutil import ensure_ist
+from omf.timeutil import at, ensure_ist
 
 HISTORY_BUFFER_DAYS = 7
 MAX_LOOKBACK_DAYS = 15
@@ -57,6 +58,46 @@ class PreparedDay:
             if member.future is not None:
                 keys.append(member.future.instrument_key)
         return keys
+
+
+async def fill_previous_session_from_minutes(
+    store: HistoryStore, adapter: MinuteHistory, keys: list[str], day: date, *, concurrency: int = 5
+) -> int:
+    """Build the daily candle for `day` from its 1-minute candles where daily history lacks it.
+
+    The broker publishes yesterday's daily candle some hours after the close (Upstox: not yet at 01:00 IST)
+    while its minute history already has the day. Without this, a prepare run in that gap caches a day with
+    no previous close. Close is the last traded price (the exchange's official close can differ slightly);
+    the next incremental sync refetches from this date, so the official candle replaces it once published.
+    """
+    stale = [k for k in dict.fromkeys(keys) if (store.latest_date(k) or date.min) < day]
+    if not stale:
+        return 0
+    semaphore = asyncio.Semaphore(concurrency)
+
+    async def one(key: str) -> Candle | None:
+        async with semaphore:
+            try:
+                minutes = await adapter.get_minute_history(key, day)
+            except AdapterError:
+                return None
+        if not minutes:
+            return None
+        return Candle(
+            instrument_key=key,
+            interval="1d",
+            ts=at(day, time(0, 0)),
+            open=minutes[0].open,
+            high=max(c.high for c in minutes),
+            low=min(c.low for c in minutes),
+            close=minutes[-1].close,
+            volume=sum(c.volume for c in minutes),
+            oi=next((c.oi for c in reversed(minutes) if c.oi is not None), None),
+        )
+
+    built = [c for c in await asyncio.gather(*(one(k) for k in stale)) if c is not None]
+    store.upsert_daily(built)
+    return len(built)
 
 
 def expected_previous_session(
@@ -163,6 +204,12 @@ async def prepare_day(
     warnings.extend(f"history_fetch_failed:{key}" for key in sorted(report.failed))
 
     expected_prev = expected_previous_session(cfg, session_for, session_date, fake=fake)
+    if expected_prev is not None and isinstance(adapter, MinuteHistory):
+        filled = await fill_previous_session_from_minutes(
+            store, adapter, keys, expected_prev, concurrency=cfg.app.history.fetch_concurrency
+        )
+        if filled:
+            warnings.append(f"prev_session_from_minutes:{expected_prev.isoformat()}:{filled}")
     contexts: dict[str, DayContext] = {}
     for member in built.members:
         future_daily = (

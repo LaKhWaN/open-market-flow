@@ -259,6 +259,12 @@ class LiveSession:
             raise AdapterError(
                 f"history unavailable for {failed} of {len(prepared.instrument_keys)} instruments; not caching"
             )
+        no_prev = sum(1 for ctx in prepared.day_context.values() if ctx.prev_close is None)
+        if prepared.universe and no_prev * 2 > len(prepared.universe):
+            # The broker has not published the previous session yet: retry rather than cache empty boards.
+            raise AdapterError(
+                f"previous close unavailable for {no_prev} of {len(prepared.universe)} stocks; not caching"
+            )
         save_prepared(path, prepared, self.clock.now())
         return prepared
 
