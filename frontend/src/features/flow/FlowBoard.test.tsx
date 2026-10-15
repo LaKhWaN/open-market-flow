@@ -13,7 +13,7 @@ function swapRanks(m: FlowMarket): FlowMarket {
   return { ...m, bullish: bullish.map((s, i) => ({ ...s, rank: i + 1 })) };
 }
 
-const cards = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>("button[data-symbol]")];
+const cards = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLButtonElement>("button[data-symbol]"));
 
 describe("FlowBoard cards across a minute refresh", () => {
   it("keeps each stock's card element when its rank changes, and keeps the card order stable", () => {
