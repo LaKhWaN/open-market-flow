@@ -26,21 +26,29 @@
   }
 }
 
-/* A stock that just entered the top of its board glows for a few seconds. */
+/* Cards glide to a new slot when the minute's ranking moves them. */
+.omf-flow-card {
+  transition:
+    left 400ms ease,
+    top 400ms ease,
+    width 400ms ease,
+    height 400ms ease,
+    box-shadow 120ms,
+    border-color 120ms;
+}
+
+/* A stock that just entered the top of its board gets one soft highlight that fades out. */
 @keyframes omf-flow-new {
-  0%,
-  60% {
-    outline: 3px solid var(--omf-flow-highlight, #e3b341);
-    outline-offset: 1px;
+  from {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--omf-flow-highlight, #e3b341) 70%, transparent);
   }
-  100% {
-    outline: 3px solid transparent;
-    outline-offset: 1px;
+  to {
+    box-shadow: 0 0 0 3px transparent;
   }
 }
 
 .omf-flow-new {
-  animation: omf-flow-new 3s ease-out 1;
+  animation: omf-flow-new 2.5s ease-out 1;
 }
 
 .omf-flow-dash {
@@ -62,6 +70,9 @@
   .omf-flow-pulse,
   .omf-flow-band {
     animation: none;
+  }
+  .omf-flow-card {
+    transition: none;
   }
   .omf-flow-new {
     animation: none;

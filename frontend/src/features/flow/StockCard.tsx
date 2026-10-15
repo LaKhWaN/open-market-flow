@@ -30,12 +30,12 @@ export function StockCard({ stock, slot, active, onOpen, onHover }: Props) {
     textAlign: "left",
     padding: 0,
     color: C.ink,
-    transition: "box-shadow 120ms, border-color 120ms",
+
   };
   return (
     <button
       type="button"
-      className={stock.newInTop ? "omf-flow-new" : undefined}
+      className={stock.newInTop ? "omf-flow-card omf-flow-new" : "omf-flow-card"}
       data-symbol={stock.symbol}
       style={style}
       aria-label={`${stock.symbol} ${fmtPct(stock.pct)}, ${stock.direction} rank ${stock.rank}`}

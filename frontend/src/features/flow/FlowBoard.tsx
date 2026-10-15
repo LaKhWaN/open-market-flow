@@ -44,9 +44,13 @@ export function FlowBoard({ market, hovered, onHover, onOpen }: Props) {
       </svg>
       <SectorPanel sectors={market.sectors} />
       <Counts market={market} />
-      {placed.map(({ stock, slot }) => (
+      {/* Stable keys and DOM order (by side + symbol): a minute's re-ranking only moves cards, so they
+          glide to their new slot instead of being torn down and redrawn. */}
+      {[...placed]
+        .sort((a, b) => cardKey(a.stock).localeCompare(cardKey(b.stock)))
+        .map(({ stock, slot }) => (
         <StockCard
-          key={`${stock.direction}-${slot.size}-${stock.symbol}`}
+          key={cardKey(stock)}
           stock={stock}
           slot={slot}
           active={hovered === stock.symbol}
@@ -59,6 +63,8 @@ export function FlowBoard({ market, hovered, onHover, onOpen }: Props) {
     </div>
   );
 }
+
+const cardKey = (s: FlowStock) => `${s.direction}-${s.symbol}`;
 
 function ZoneLabel({ y, text, color }: { y: number; text: string; color: string }) {
   return (
