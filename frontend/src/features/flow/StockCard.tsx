@@ -126,34 +126,31 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
   const C = usePalette();
   const color = dirColor(C, stock.direction);
   const inner = slot.w - 14;
-  const big = slot.size === "l";
-  const showBuildup = slot.size === "m" || big;
-  const head = big ? 30 : slot.size === "m" ? 40 : 30;
-  const profileH = slot.h - head - (big ? 44 : 26);
+  const medium = slot.size === "m";
+  const head = medium ? 40 : 30;
+  const profileH = slot.h - head - 26;
   return (
     <div style={{ padding: "6px 7px", height: "100%", display: "flex", flexDirection: "column", gap: 3 }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 4 }}>
         <div style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
-          {big && <Logo symbol={stock.symbol} color={color} size={26} />}
           <div style={{ minWidth: 0 }}>
-            <Symbol size={big ? 19 : slot.size === "m" ? 16 : 13}>{stock.symbol}</Symbol>
-            <div style={{ color, fontSize: big ? 13 : 10, fontWeight: 600 }}>{fmtPct(stock.pct)}</div>
+            <Symbol size={medium ? 16 : 13}>{stock.symbol}</Symbol>
+            <div style={{ color, fontSize: 10, fontWeight: 600 }}>{fmtPct(stock.pct)}</div>
           </div>
         </div>
         <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
       </div>
-      {showBuildup && (
+      {medium && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 8, letterSpacing: 0.6 }}>
           {stock.buildup && (
             <span style={{ background: dirSoft(C, stock.direction), color, padding: "1px 4px", borderRadius: 2, fontWeight: 600 }}>{stock.buildup}</span>
           )}
-          {big && <Dots score={stock.score} color={color} />}
         </div>
       )}
       {slot.size !== "xs" && profileH > 12 && (
         <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
           <VolumeProfile stock={stock} width={inner} height={profileH} bins={slot.size === "s" ? 8 : undefined} />
-          {(slot.size === "m" || big) && (
+          {medium && (
             <span style={{ position: "absolute", right: 0, bottom: 2 }}>
               <PriceTag price={stock.price} />
             </span>
@@ -181,13 +178,26 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
   const C = usePalette();
   const color = dirColor(C, stock.direction);
   const top = stock.rank === 1;
+  const profileW = 150;
   const leftW = 186;
-  const chartW = slot.w - leftW - 20;
+  const chartW = slot.w - profileW - leftW - 40;
   const chartH = slot.h - 66;
   const pctSize = top ? 40 : 30;
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: "8px 10px 6px" }}>
       <div style={{ display: "flex", gap: 10, flex: 1, minHeight: 0 }}>
+        <div style={{ width: profileW, display: "flex", flexDirection: "column", gap: 4, borderRight: `1px solid ${C.grid}`, paddingRight: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8, letterSpacing: 1, color: C.muted }}>
+            <span>VOLUME AT PRICE</span>
+            <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
+          </div>
+          <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+            <VolumeProfile stock={stock} width={profileW - 10} height={chartH - 6} />
+            <span style={{ position: "absolute", right: 0, bottom: 2 }}>
+              <PriceTag price={stock.price} />
+            </span>
+          </div>
+        </div>
         <div style={{ width: leftW, display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
             <Logo symbol={stock.symbol} color={color} size={28} />

@@ -2,7 +2,7 @@
 // DESIGN.width x DESIGN.height and scaled to the viewport, so connectors can be drawn from
 // computed coordinates instead of measured DOM boxes.
 
-export type CardSize = "xs" | "s" | "m" | "l" | "xl";
+export type CardSize = "xs" | "s" | "m" | "xl";
 
 export interface CardSlot {
   rank: number;
@@ -14,17 +14,17 @@ export interface CardSlot {
   h: number;
 }
 
-/** Ranks shown in each card column, small cards on the left, the top three twice on the right. */
+/** Ranks shown in each card column: small cards on the left, the top three as wide detail cards on the right. */
 export const COLUMN_RANKS: readonly (readonly number[])[] = [
   [13, 14, 15, 16, 17, 18, 19, 20],
   [8, 9, 10, 11, 12],
   [4, 5, 6, 7],
   [1, 2, 3],
-  [1, 2, 3],
 ];
 
-const SIZES: readonly CardSize[] = ["xs", "s", "m", "l", "xl"];
-const COL_WIDTHS = [128, 148, 172, 206, 452];
+const SIZES: readonly CardSize[] = ["xs", "s", "m", "xl"];
+// The top-three column takes the width the former profile column (206) + gap (14) + detail column (452) had.
+const COL_WIDTHS = [128, 148, 172, 672];
 const COL_GAP = 14;
 const CARD_GAP = 8;
 

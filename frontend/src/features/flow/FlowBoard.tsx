@@ -269,22 +269,6 @@ function Connectors({
         const ty = slot.y + slot.h / 2;
         const hot = hovered === stock.symbol;
         const color = dirColor(C, stock.direction);
-        if (slot.size === "xl") {
-          // Top-three cards: short band from the profile card into the detail card.
-          return (
-            <rect
-              key={`band-${stock.direction}-${stock.symbol}`}
-              className={hot ? undefined : "omf-flow-band"}
-              style={{ animationDelay: `${-stock.rank * 0.4}s` }}
-              x={tx - 14}
-              y={ty - 9}
-              width={14}
-              height={18}
-              fill={color}
-              opacity={hot ? 0.55 : 0.18}
-            />
-          );
-        }
         const sy = collectorRowY(rowIndex.get(stock.symbol) ?? 0, n);
         const mid = (x0 + tx) / 2;
         const d = `M${x0},${sy}C${mid},${sy} ${mid},${ty} ${tx},${ty}`;

@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { cardSlots, COLUMN_RANKS, collectorRowY, DESIGN } from "./layout";
 
 describe("cardSlots", () => {
-  it("places 20 ranked cards in five columns that grow from small to big", () => {
+  it("places each of the 20 ranked stocks exactly once, in four columns growing from small to big", () => {
     const slots = cardSlots(DESIGN.bullTop);
-    expect(slots).toHaveLength(23);
-    expect(COLUMN_RANKS.map((c) => c.length)).toEqual([8, 5, 4, 3, 3]);
-    const sizes = [...new Set(slots.map((s) => s.size))];
-    expect(sizes).toEqual(["xs", "s", "m", "l", "xl"]);
-    const ranks = new Set(slots.filter((s) => s.size !== "xl").map((s) => s.rank));
-    expect([...ranks].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(slots).toHaveLength(20);
+    expect(COLUMN_RANKS.map((c) => c.length)).toEqual([8, 5, 4, 3]);
+    expect([...new Set(slots.map((s) => s.size))]).toEqual(["xs", "s", "m", "xl"]);
+    expect(slots.map((s) => s.rank).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    const xl = slots.filter((s) => s.size === "xl");
+    expect(xl.map((s) => s.rank)).toEqual([1, 2, 3]);
+    expect(Math.min(...xl.map((s) => s.w))).toBeGreaterThan(600); // profile + details + chart side by side
   });
 
   it("keeps every column inside the block and left of the next column", () => {
@@ -21,7 +22,7 @@ describe("cardSlots", () => {
     const right = (size: string) => Math.max(...slots.filter((s) => s.size === size).map((s) => s.x + s.w));
     const left = (size: string) => Math.min(...slots.filter((s) => s.size === size).map((s) => s.x));
     expect(right("xs")).toBeLessThan(left("s"));
-    expect(right("l")).toBeLessThan(left("xl"));
+    expect(right("m")).toBeLessThan(left("xl"));
     expect(right("xl")).toBeLessThanOrEqual(DESIGN.width);
   });
 });
