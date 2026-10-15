@@ -42,7 +42,7 @@ async def test_initial_status_then_snapshot(ctx: Ctx) -> None:
 
 async def test_new_snapshots_are_forwarded(ctx: Ctx) -> None:
     gen = sse.event_stream(services_of(ctx), "live", Disconnect())
-    await take(gen, 2)
+    await take(gen, 3)
     snap = ctx.live.latest_snapshot()
     assert snap is not None
     ctx.live.events.publish(SnapshotEvent(snap))
@@ -55,7 +55,7 @@ async def test_status_change_and_heartbeat(ctx: Ctx, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(sse, "STATUS_POLL_SECONDS", 0.01)
     monkeypatch.setattr(sse, "HEARTBEAT_SECONDS", 0.05)
     gen = sse.event_stream(services_of(ctx), "live", Disconnect())
-    await take(gen, 2)
+    await take(gen, 3)
     ctx.clock.advance(60)  # no ticks for 60 s → STALE
     events = await take(gen, 2)
     kinds = [e["event"] for e in events]
@@ -71,7 +71,7 @@ async def test_disconnect_closes_subscription(ctx: Ctx, monkeypatch: pytest.Monk
     monkeypatch.setattr(sse, "STATUS_POLL_SECONDS", 0.01)
     disconnect = Disconnect()
     gen = sse.event_stream(services_of(ctx), "live", disconnect)
-    await take(gen, 2)
+    await take(gen, 3)
     assert ctx.live.events.subscriber_count == 1
     disconnect.now = True
     with pytest.raises(StopAsyncIteration):
@@ -106,3 +106,16 @@ async def test_stream_over_real_http(ctx: Ctx) -> None:
         server.should_exit = True
         with contextlib.suppress(asyncio.CancelledError):
             await task
+
+
+async def test_live_stream_sends_quotes_after_the_snapshot_and_forwards_new_ones(ctx: Ctx) -> None:
+    from omf.runtime.events import QuotesEvent
+
+    gen = sse.event_stream(services_of(ctx), "live", Disconnect())
+    events = await take(gen, 3)
+    assert [e["event"] for e in events] == ["status", "snapshot", "quotes"]
+    assert json.loads(events[2]["data"])["indices"][0]["label"] == "NIFTY 50"
+    ctx.live.events.publish(QuotesEvent(ctx.live.quotes.snapshot()))
+    (event,) = await take(gen, 1)
+    assert event["event"] == "quotes"
+    await gen.aclose()

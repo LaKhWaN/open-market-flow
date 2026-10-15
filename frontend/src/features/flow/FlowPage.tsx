@@ -4,6 +4,8 @@ import { effectiveStatus, freshnessText } from "../../components/layout/Freshnes
 import { themeLabel, useTheme } from "../../lib/theme";
 import { ReplayControls } from "../../components/replay/ReplayControls";
 import { useReplayControl } from "../../hooks/useReplayControl";
+import { IndexStrip } from "../quotes/IndexStrip";
+import { applyQuotes } from "../quotes/quotes";
 import { useStream } from "../../stream/StreamContext";
 import { FlowBoard } from "./FlowBoard";
 import { withDetail } from "./fromApi";
@@ -42,8 +44,11 @@ function MockFlow() {
 }
 
 function LiveFlow() {
-  const { snapshot, status, source, offline, error: streamError } = useStream();
-  const { market, error, sessionOpen } = useFlowMarket(source, snapshot);
+  const { snapshot, status, source, offline, error: streamError, quotes } = useStream();
+  const { market: minuteMarket, error, sessionOpen } = useFlowMarket(source, snapshot);
+  // Prices move every second from the quotes stream; ranks, zones and levels stay per minute.
+  const prices = source === "live" ? quotes?.prices : undefined;
+  const market = useMemo(() => (minuteMarket && prices ? applyQuotes(minuteMarket, prices) : minuteMarket), [minuteMarket, prices]);
   const shown = effectiveStatus(status, offline);
   const text = freshnessText(shown);
   const tone: Tone = shown?.freshness === "LIVE" ? "bull" : shown?.freshness === "STALE" ? "amber" : "muted";
@@ -61,7 +66,13 @@ function LiveFlow() {
       error={error ?? streamError}
       badge={{ text, tone }}
       sourceLinks={source}
-      panel={source === "replay" ? <ReplayPanel /> : undefined}
+      panel={
+        source === "replay" ? (
+          <ReplayPanel />
+        ) : (
+          <IndexStrip quotes={quotes} breadth={snapshot ? snapshot.breadth : null} />
+        )
+      }
       modal={(stock, sideCount, close, nav) => (
         <LiveModal stock={stock} sideCount={sideCount} onClose={close} nav={nav} source={source} asOf={snapshot?.as_of ?? null} sessionOpen={sessionOpen} />
       )}

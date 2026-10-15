@@ -211,6 +211,28 @@ class StatsConfig(Section):
     cache_file: str = "stats.duckdb"  # created inside paths.data_dir
 
 
+class IndexItem(Section):
+    key: str = Field(min_length=3)  # broker instrument key, e.g. "NSE_INDEX|Nifty 50"
+    label: str = Field(min_length=1, max_length=16)
+
+
+DEFAULT_INDICES: tuple[IndexItem, ...] = (
+    IndexItem(key="NSE_INDEX|Nifty 50", label="NIFTY 50"),
+    IndexItem(key="NSE_INDEX|Nifty Bank", label="BANK NIFTY"),
+    IndexItem(key="BSE_INDEX|SENSEX", label="SENSEX"),
+    IndexItem(key="NSE_INDEX|Nifty Fin Service", label="FIN NIFTY"),
+    IndexItem(key="NSE_INDEX|NIFTY MID SELECT", label="MIDCAP SEL"),
+    IndexItem(key="NSE_INDEX|India VIX", label="INDIA VIX"),
+)
+
+
+class MarketConfig(Section):
+    """Live index strip (prices only; never ranked or recorded)."""
+
+    indices: tuple[IndexItem, ...] = DEFAULT_INDICES
+    quotes_interval_seconds: float = Field(default=1.0, ge=0.25, le=10)
+
+
 class AppConfig(Section):
     server: ServerConfig = Field(default_factory=ServerConfig)
     session: SessionConfig = Field(default_factory=SessionConfig)
@@ -221,6 +243,7 @@ class AppConfig(Section):
     ban_list: BanListConfig = Field(default_factory=BanListConfig)
     history: HistoryConfig = Field(default_factory=HistoryConfig)
     stats: StatsConfig = Field(default_factory=StatsConfig)
+    market: MarketConfig = Field(default_factory=MarketConfig)
 
 
 # --------------------------------------------------------------- calendar.yaml

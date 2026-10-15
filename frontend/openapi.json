@@ -717,6 +717,72 @@
         "title": "HealthOut",
         "type": "object"
       },
+      "IndexQuote": {
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ltp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ltp"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          },
+          "prev_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Close"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "ltp",
+          "prev_close",
+          "change",
+          "pct"
+        ],
+        "title": "IndexQuote",
+        "type": "object"
+      },
       "JournalOut": {
         "properties": {
           "by_day": {
@@ -1211,6 +1277,43 @@
           "note"
         ],
         "title": "QualityComponent",
+        "type": "object"
+      },
+      "QuotesOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "indices": {
+            "items": {
+              "$ref": "#/components/schemas/IndexQuote"
+            },
+            "title": "Indices",
+            "type": "array"
+          },
+          "prices": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Prices",
+            "type": "object"
+          }
+        },
+        "required": [
+          "as_of",
+          "indices",
+          "prices"
+        ],
+        "title": "QuotesOut",
         "type": "object"
       },
       "RecordingSessionOut": {
@@ -3184,6 +3287,28 @@
         "summary": "Methodology",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/quotes": {
+      "get": {
+        "description": "Latest index levels and stock prices (live only; updated between the minute boards).",
+        "operationId": "quotes_api_quotes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Quotes",
+        "tags": [
+          "market"
         ]
       }
     },

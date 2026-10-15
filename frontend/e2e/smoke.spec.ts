@@ -97,6 +97,7 @@ test.describe("flow board", () => {
   test("shows the boards and opens a stock with previous/next", async ({ page }, testInfo) => {
     await page.goto("/flow");
     await expect(page.getByRole("status", { name: /Data freshness: LIVE/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Indices and market mood" }).getByRole("group", { name: "NIFTY 50" })).toContainText("22,777.85");
     if (testInfo.project.name === "phone") {
       const list = page.getByRole("list", { name: "Bullish stocks" });
       await expect(list.getByRole("listitem")).toHaveCount(3);

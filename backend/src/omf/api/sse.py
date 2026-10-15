@@ -12,7 +12,7 @@ from sse_starlette.sse import EventSourceResponse
 from omf.api.deps import AppServices, get_services
 from omf.api.routes_market import active_replay, build_status, snapshot_for
 from omf.api.schemas import Source, StatusOut
-from omf.runtime.events import SnapshotEvent
+from omf.runtime.events import QuotesEvent, SnapshotEvent
 
 HEARTBEAT_SECONDS = 15.0
 STATUS_POLL_SECONDS = 1.0
@@ -32,6 +32,8 @@ async def event_stream(
         current = snapshot_for(services, source)
         if current is not None:
             yield {"event": "snapshot", "data": current.model_dump_json()}
+        if source == "live":  # replay has no live prices
+            yield {"event": "quotes", "data": services.live.quotes.snapshot().model_dump_json()}
         last_beat = loop.time()
         while not await is_disconnected():
             try:
@@ -42,6 +44,8 @@ async def event_stream(
                 return
             if isinstance(event, SnapshotEvent):
                 yield {"event": "snapshot", "data": event.snapshot.model_dump_json()}
+            elif isinstance(event, QuotesEvent):
+                yield {"event": "quotes", "data": event.quotes.model_dump_json()}
             status = await build_status(services, source)
             if status != last_status:
                 last_status = status

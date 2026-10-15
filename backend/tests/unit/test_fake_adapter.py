@@ -169,3 +169,18 @@ async def test_minute_history_for_a_past_day_is_the_full_session() -> None:
     # today, mid-session: only finished minutes, same as intraday history
     live, _ = adapter_at("10:00", D)
     assert await live.get_minute_history(key, D) == await live.get_intraday_history(key)
+
+
+async def test_fake_indices_follow_the_synthetic_market() -> None:
+    adapter, clock = adapter_at("09:15")
+    keys = ["NSE_INDEX|Nifty 50", "NSE_INDEX|India VIX"]
+    first = await adapter.get_quotes(keys)
+    assert set(first) == set(keys) and all(ltp and prev for ltp, prev in first.values())
+    ticks = []
+    async for event in adapter.stream([*keys, (await adapter.get_instruments())[0].instrument_key]):
+        if isinstance(event, Tick) and event.instrument_key in keys:
+            ticks.append(event)
+        if len(ticks) >= 4:
+            break
+    assert {t.instrument_key for t in ticks} == set(keys)
+    assert all(t.prev_close is not None and t.volume_today is None for t in ticks)

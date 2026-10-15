@@ -35,6 +35,20 @@ describe("useSnapshotStream", () => {
     expect(result.current.status?.freshness).toBe("STALE");
   });
 
+  it("keeps the latest quotes (index levels and prices) from the stream", async () => {
+    mockFetch(routes);
+    const { result } = renderHook(() => useSnapshotStream("live", opts));
+    await waitFor(() => expect(result.current.snapshot).not.toBeNull());
+    expect(result.current.quotes).toBeNull();
+    const quotes = {
+      as_of: "2026-10-13T10:06:12+05:30",
+      indices: [{ key: "NSE_INDEX|Nifty 50", label: "NIFTY 50", ltp: 22777.85, prev_close: 22622.7, change: 155.15, pct: 0.69 }],
+      prices: { ALPHA: 840.1 },
+    };
+    act(() => FakeEventSource.latest().emit("quotes", quotes));
+    expect(result.current.quotes).toEqual(quotes);
+  });
+
   it("accepts an earlier minute (replay seek backwards)", async () => {
     mockFetch(routes);
     const { result } = renderHook(() => useSnapshotStream("live", opts));

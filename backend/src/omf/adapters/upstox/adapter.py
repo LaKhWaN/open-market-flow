@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import tempfile
+import urllib.parse
 from collections.abc import AsyncIterator, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -80,6 +81,22 @@ class UpstoxAdapter:
     async def get_intraday_history(self, instrument_key: str) -> list[Candle]:
         payload = await self._http.get_json(intraday_candles_path(instrument_key))
         return parse_candles(payload, instrument_key, "1m")
+
+    async def get_quotes(
+        self, instrument_keys: Sequence[str]
+    ) -> dict[str, tuple[float | None, float | None]]:
+        """(last price, previous close) per key from the V3 LTP quote; keys the broker doesn't know are left out."""
+        if not instrument_keys:
+            return {}
+        query = urllib.parse.quote(",".join(instrument_keys), safe="")
+        payload = await self._http.get_json(f"/v3/market-quote/ltp?instrument_key={query}")
+        out: dict[str, tuple[float | None, float | None]] = {}
+        for row in (payload.get("data") or {}).values():
+            key = row.get("instrument_token")
+            if key in instrument_keys:
+                ltp, cp = row.get("last_price"), row.get("cp")
+                out[key] = (float(ltp) if ltp else None, float(cp) if cp else None)
+        return out
 
     async def get_minute_history(self, instrument_key: str, day: date) -> list[Candle]:
         # The historical-candle endpoint has no rows for the current day; the intraday one serves it.

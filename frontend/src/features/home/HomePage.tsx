@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
 import { themeLabel, useTheme } from "../../lib/theme";
@@ -7,12 +7,16 @@ import { LiveModal } from "../flow/FlowPage";
 import { listNav } from "../flow/nav";
 import { DARK, LIGHT, MONO, PaletteContext } from "../flow/theme";
 import { useFlowMarket } from "../flow/useFlowMarket";
+import { IndexStrip } from "../quotes/IndexStrip";
+import { applyQuotes } from "../quotes/quotes";
 import { HomeView, type StatusTone } from "./HomeView";
 
 /** `/`: today's market at a glance, live from the stream. */
 export function HomePage() {
-  const { snapshot, status, source, offline, error: streamError } = useStream();
-  const { market, error, sessionOpen } = useFlowMarket(source, snapshot);
+  const { snapshot, status, source, offline, error: streamError, quotes } = useStream();
+  const { market: minuteMarket, error, sessionOpen } = useFlowMarket(source, snapshot);
+  const prices = quotes?.prices;
+  const market = useMemo(() => (minuteMarket && prices ? applyQuotes(minuteMarket, prices) : minuteMarket), [minuteMarket, prices]);
   const { pref, theme, cycle } = useTheme();
   const C = theme === "dark" ? DARK : LIGHT;
   const [openSymbol, setOpenSymbol] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export function HomePage() {
             {themeLabel(pref, theme)}
           </button>
         </header>
+        <IndexStrip quotes={quotes} breadth={snapshot ? snapshot.breadth : null} />
         {(error ?? streamError) && (
           <p role="alert" style={{ margin: "8px 16px", padding: "6px 10px", border: `1px solid ${C.amber}`, fontSize: 12, borderRadius: 4 }}>
             {`Could not load the market: ${error ?? streamError}`}

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { themeLabel, useTheme } from "../../lib/theme";
+import { DARK, LIGHT, PaletteContext } from "../../features/flow/theme";
+import { IndexStrip } from "../../features/quotes/IndexStrip";
 import type { MarketSnapshot, StatusOut } from "../../api/types";
 import { cx } from "../../lib/cx";
 import { fmtTimeIST } from "../../lib/format";
@@ -30,7 +32,7 @@ export function asOfText(snapshot: MarketSnapshot | null, status: StatusOut | nu
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { snapshot, status, connection, offline } = useStream();
+  const { snapshot, status, connection, offline, quotes } = useStream();
   const { pref, theme, cycle } = useTheme();
   const shownStatus = effectiveStatus(status, offline);
   return (
@@ -73,6 +75,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span data-testid="as-of">{asOfText(snapshot, status, connection)}</span>
           </div>
         </div>
+        {quotes && (
+          <PaletteContext.Provider value={theme === "dark" ? DARK : LIGHT}>
+            <IndexStrip quotes={quotes} breadth={snapshot ? snapshot.breadth : null} />
+          </PaletteContext.Provider>
+        )}
       </header>
       <main id="main" className="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-4">
         {children}

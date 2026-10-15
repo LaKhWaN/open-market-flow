@@ -157,3 +157,33 @@ async def test_minute_history_for_today_uses_the_intraday_endpoint(tmp_path: Pat
     )
     (candle,) = await _adapter(tmp_path).get_minute_history("NSE_EQ|TEST0001", today)
     assert candle.ts == at(today, time(9, 15))
+
+
+@respx.mock
+async def test_quotes_for_indices(tmp_path: Path) -> None:
+    respx.get(f"{API_BASE}/v3/market-quote/ltp").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "data": {
+                    "NSE_INDEX:Nifty 50": {
+                        "instrument_token": "NSE_INDEX|Nifty 50",
+                        "last_price": 22777.85,
+                        "cp": 22622.7,
+                    },
+                    "BSE_INDEX:SENSEX": {
+                        "instrument_token": "BSE_INDEX|SENSEX",
+                        "last_price": 73345.79,
+                        "cp": None,
+                    },
+                },
+            },
+        )
+    )
+    quotes = await _adapter(tmp_path).get_quotes(["NSE_INDEX|Nifty 50", "BSE_INDEX|SENSEX", "NSE_INDEX|Nope"])
+    assert quotes == {"NSE_INDEX|Nifty 50": (22777.85, 22622.7), "BSE_INDEX|SENSEX": (73345.79, None)}
+    assert (
+        respx.calls.last.request.url.params["instrument_key"]
+        == "NSE_INDEX|Nifty 50,BSE_INDEX|SENSEX,NSE_INDEX|Nope"
+    )

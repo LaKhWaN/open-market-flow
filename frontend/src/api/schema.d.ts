@@ -197,6 +197,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotes
+         * @description Latest index levels and stock prices (live only; updated between the minute boards).
+         */
+        get: operations["quotes_api_quotes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/replay/control": {
         parameters: {
             query?: never;
@@ -573,6 +593,21 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** IndexQuote */
+        IndexQuote: {
+            /** Change */
+            change: number | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ltp */
+            ltp: number | null;
+            /** Pct */
+            pct: number | null;
+            /** Prev Close */
+            prev_close: number | null;
+        };
         /** JournalOut */
         JournalOut: {
             /** By Day */
@@ -760,6 +795,17 @@ export interface components {
             value: number;
             /** Weight */
             weight: number;
+        };
+        /** QuotesOut */
+        QuotesOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Indices */
+            indices: components["schemas"]["IndexQuote"][];
+            /** Prices */
+            prices: {
+                [key: string]: number;
+            };
         };
         /** RecordingSessionOut */
         RecordingSessionOut: {
@@ -1636,6 +1682,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MethodologyOut"];
+                };
+            };
+        };
+    };
+    quotes_api_quotes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotesOut"];
                 };
             };
         };

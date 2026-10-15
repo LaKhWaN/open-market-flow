@@ -130,3 +130,10 @@ async def test_flow_matches_snapshot_minute(client: httpx.AsyncClient, ctx: Ctx)
 async def test_flow_errors(client: httpx.AsyncClient) -> None:
     assert (await client.get("/api/flow", params={"source": "replay"})).status_code == 404
     assert (await client.get("/api/flow", params={"as_of": "2026-01-05T03:00:00+05:30"})).status_code == 404
+
+
+async def test_quotes(client: httpx.AsyncClient) -> None:
+    body = (await client.get("/api/quotes")).json()
+    assert [q["label"] for q in body["indices"]][:3] == ["NIFTY 50", "BANK NIFTY", "SENSEX"]
+    assert body["indices"][0]["ltp"] is not None
+    assert isinstance(body["prices"], dict)

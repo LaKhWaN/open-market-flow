@@ -71,6 +71,15 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<vo
       case "/api/stream": {
         const events: Array<[string, unknown]> = [["status", live ? statusLive : replayStatus]];
         if (live && withSnapshot) events.push(["snapshot", snapshot]);
+        if (live && withSnapshot)
+          events.push([
+            "quotes",
+            {
+              as_of: snapshot.as_of,
+              indices: [{ key: "NSE_INDEX|Nifty 50", label: "NIFTY 50", ltp: 22777.85, prev_close: 22622.7, change: 155.15, pct: 0.69 }],
+              prices: {},
+            },
+          ]);
         return route.fulfill({
           status: 200,
           headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },

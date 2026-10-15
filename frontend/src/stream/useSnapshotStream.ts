@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import type { MarketSnapshot, Source, StatusOut } from "../api/types";
+import type { MarketSnapshot, QuotesOut, Source, StatusOut } from "../api/types";
 
 export interface EventSourceLike {
   readyState: number;
@@ -20,6 +20,8 @@ export interface StreamState {
   error: string | null;
   /** True when the live data path is dead or silent (no event within the watchdog window, or polling fails). */
   offline: boolean;
+  /** Latest index levels and stock prices (live only, about once a second); null until the first event. */
+  quotes: QuotesOut | null;
 }
 
 export interface StreamOptions {
@@ -34,7 +36,7 @@ export interface StreamOptions {
 const ES_CLOSED = 2;
 const browserEventSource: EventSourceFactory = (url) => new EventSource(url) as unknown as EventSourceLike;
 
-const INITIAL: StreamState = { snapshot: null, status: null, connection: "connecting", error: null, offline: false };
+const INITIAL: StreamState = { snapshot: null, status: null, connection: "connecting", error: null, offline: false, quotes: null };
 
 /**
  * One SSE connection per source. The latest event always wins (replay seeks may move backwards).
@@ -114,6 +116,11 @@ export function useSnapshotStream(source: Source, options: StreamOptions = {}): 
         const status = JSON.parse(ev.data) as StatusOut;
         touch();
         setState((prev) => ({ ...prev, status, offline: false }));
+      });
+      current.addEventListener("quotes", (ev) => {
+        const quotes = JSON.parse(ev.data) as QuotesOut;
+        touch();
+        setState((prev) => ({ ...prev, quotes }));
       });
       current.addEventListener("heartbeat", touch);
       current.onerror = () => {

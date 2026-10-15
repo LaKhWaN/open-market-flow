@@ -10,6 +10,7 @@ from omf.api.schemas import AuthStatusOut, ErrorOut, Source, StatusOut, Universe
 from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.runtime.engine_host import EngineError
 from omf.runtime.freshness import compute_freshness
+from omf.runtime.quotes import QuotesOut
 from omf.runtime.replay_session import ReplaySession
 
 router = APIRouter(prefix="/api", tags=["market"])
@@ -125,6 +126,12 @@ async def flow(
         return await services.live.flow(as_of)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from None
+
+
+@router.get("/quotes", response_model=QuotesOut)
+async def quotes(services: Services) -> QuotesOut:
+    """Latest index levels and stock prices (live only; updated between the minute boards)."""
+    return services.live.quotes.snapshot()
 
 
 @router.get("/universe", response_model=list[UniverseOut])

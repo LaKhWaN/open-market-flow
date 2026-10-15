@@ -75,3 +75,14 @@ def test_market_info_uses_enum_names() -> None:
 def test_garbage_raises_decode_error() -> None:
     with pytest.raises(FeedDecodeError):
         decode_message(b"\xff\xff\xff\xff not protobuf", RECEIVED)
+
+
+def test_index_full_feed_is_a_tick_without_volume() -> None:
+    # Indices subscribed in full mode arrive as fullFeed.indexFF (no volume, no OI).
+    response = pb.FeedResponse()
+    index = response.feeds["NSE_INDEX|Nifty 50"].fullFeed.indexFF
+    index.ltpc.ltp = 22777.85
+    index.ltpc.ltt = LTT_MS
+    index.ltpc.cp = 22622.7
+    (tick,) = decode_message(response.SerializeToString(), RECEIVED)
+    assert tick == Tick("NSE_INDEX|Nifty 50", LTT, RECEIVED, 22777.85, None, None, None, 22622.7)

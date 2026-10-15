@@ -54,3 +54,5 @@ export type ScoringUpdateOut = components["schemas"]["ScoringUpdateOut"];
 export type JournalOut = components["schemas"]["JournalOut"];
 export type JournalTrade = components["schemas"]["Trade"];
 export type JournalTradeIn = components["schemas"]["TradeIn"];
+export type QuotesOut = components["schemas"]["QuotesOut"];
+export type IndexQuote = components["schemas"]["IndexQuote"];

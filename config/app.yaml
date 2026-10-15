@@ -32,3 +32,12 @@ history:
 stats:
   min_sample: 30             # fewer held-or-invalidated zones in a group -> "insufficient data"
   cache_file: stats.duckdb   # created inside paths.data_dir
+market:                      # live index strip: prices only, refreshed every quotes_interval_seconds
+  quotes_interval_seconds: 1.0
+  indices:
+    - {key: "NSE_INDEX|Nifty 50", label: "NIFTY 50"}
+    - {key: "NSE_INDEX|Nifty Bank", label: "BANK NIFTY"}
+    - {key: "BSE_INDEX|SENSEX", label: "SENSEX"}
+    - {key: "NSE_INDEX|Nifty Fin Service", label: "FIN NIFTY"}
+    - {key: "NSE_INDEX|NIFTY MID SELECT", label: "MIDCAP SEL"}
+    - {key: "NSE_INDEX|India VIX", label: "INDIA VIX"}
