@@ -105,3 +105,27 @@ def test_direction_comes_from_the_snapshot_map() -> None:
     a, b = flow.stocks
     assert (a.direction, a.signed_strength) == ("bullish", 0.8)
     assert (b.direction, b.signed_strength, b.pct_change) == (None, None, None)
+
+
+def test_relative_volume_compares_with_the_average_day_scaled_to_elapsed_time() -> None:
+    from dataclasses import replace
+
+    bars = make_1m(eq_key("A"), "09:15", [(100, 100, 100, 100)] * 30, volume=200)
+    flow = build_flow(
+        t=ist("09:45"),
+        mode="live",
+        session_open=OPEN,
+        members=[member("A"), member("B")],
+        contexts={"A": replace(ctx("A"), avg_daily_volume=75_000.0), "B": ctx("B")},
+        candles_1m={eq_key("A"): bars, eq_key("B"): bars},
+        profile_symbols=(),
+    )
+    a, b = flow.stocks
+    # 6000 traded in 30 of 375 minutes; an average day would have 75000 * 30/375 = 6000 by now
+    assert a.rel_volume == pytest.approx(1.0)
+    assert b.rel_volume is None  # no average known
+
+
+def test_pace_is_blank_until_the_window_has_passed() -> None:
+    bars = make_1m(eq_key("A"), "09:15", [(100, 100, 100, 100)] * 10)
+    assert _flow("09:25", {"A": bars}).stocks[0].vol_pace is None

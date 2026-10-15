@@ -67,8 +67,10 @@ export interface FlowStock {
   candles: Candle[];
   vwap: { t: number; v: number }[];
   vwapNow: number | null;
-  /** Recent volume per minute vs. the session-so-far average. */
+  /** Recent volume per minute vs. the session-so-far average (blank in the first 15 minutes). */
   volPace: number | null;
+  /** Volume so far vs. the 20-day average day, pro rata by elapsed session time (1 = normal). */
+  relVolume: number | null;
   oiPct: number | null;
   futPct: number | null;
   buildup: Buildup | null;

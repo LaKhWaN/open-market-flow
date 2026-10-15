@@ -621,6 +621,17 @@
             ],
             "title": "Pct Change"
           },
+          "rel_volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rel Volume"
+          },
           "sector": {
             "title": "Sector",
             "type": "string"
@@ -669,7 +680,8 @@
           "low",
           "last",
           "volume",
-          "vol_pace"
+          "vol_pace",
+          "rel_volume"
         ],
         "title": "FlowStock",
         "type": "object"

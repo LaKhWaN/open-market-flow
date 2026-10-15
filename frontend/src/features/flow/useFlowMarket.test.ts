@@ -25,6 +25,7 @@ const FLOW: FlowSnapshot = {
     last: 1,
     volume: 1,
     vol_pace: 1,
+    rel_volume: 1,
   })),
   profiles: {},
 };

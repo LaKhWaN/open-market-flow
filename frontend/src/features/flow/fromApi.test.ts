@@ -19,6 +19,7 @@ const flowStock = (symbol: string, sector: string, pct: number | null, extra: Pa
   last: 101,
   volume: 5000,
   vol_pace: 1.2,
+  rel_volume: 2.5,
   ...extra,
 });
 
@@ -54,7 +55,7 @@ describe("toFlowMarket", () => {
       ["CHARLIE", 3],
     ]);
     const alpha = market.bullish[0];
-    expect(alpha).toMatchObject({ name: "Alpha Technologies", score: 68.5, price: 838.9, pct: 2.1, buildup: "LONG BUILD-UP", volPace: 1.2, dayLow: 99, dayHigh: 103 });
+    expect(alpha).toMatchObject({ name: "Alpha Technologies", score: 68.5, price: 838.9, pct: 2.1, buildup: "LONG BUILD-UP", volPace: 1.2, relVolume: 2.5, dayLow: 99, dayHigh: 103 });
     expect(alpha.prevClose).toBeCloseTo(838.9 / 1.021, 6);
     expect(alpha.change).toBeCloseTo(838.9 - 838.9 / 1.021, 6);
     expect(market.bullish[2].buildup).toBeNull();

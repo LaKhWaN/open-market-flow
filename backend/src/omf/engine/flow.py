@@ -11,6 +11,8 @@ from omf.engine.snapshot import ONE_MIN, finished_1m
 from omf.engine.types import FlowProfileBin, FlowSnapshot, FlowStock
 from omf.models import Candle, DayContext, Direction, UniverseMember
 
+SESSION_MINUTES = 375  # 09:15-15:30
+
 
 def _path(
     candles: Sequence[Candle], session_open: datetime, minutes: int, prev_close: float | None
@@ -28,12 +30,20 @@ def _path(
 
 def _pace(candles: Sequence[Candle], session_open: datetime, minutes: int, window: int) -> float | None:
     total = sum(c.volume for c in candles)
-    if minutes <= 0 or total <= 0:
+    if minutes <= window or total <= 0:
         return None
     span = min(window, minutes)
     start = session_open + (minutes - span) * ONE_MIN
     recent = sum(c.volume for c in candles if c.ts >= start)
     return (recent / span) / (total / minutes)
+
+
+def _relative_volume(candles: Sequence[Candle], minutes: int, avg_daily: float | None) -> float | None:
+    """Today's volume so far against an average day's, pro rata by elapsed minutes of a 375-minute session."""
+    if not avg_daily or minutes <= 0:
+        return None
+    expected = avg_daily * min(1.0, minutes / SESSION_MINUTES)
+    return sum(c.volume for c in candles) / expected
 
 
 def _profile(candles: Sequence[Candle], bins: int) -> list[FlowProfileBin]:
@@ -93,6 +103,7 @@ def build_flow(
                 last=candles[-1].close if candles else None,
                 volume=sum(c.volume for c in candles),
                 vol_pace=_pace(candles, session_open, minutes, pace_minutes),
+                rel_volume=_relative_volume(candles, minutes, ctx.avg_daily_volume if ctx else None),
             )
         )
         if m.symbol in wanted and candles:

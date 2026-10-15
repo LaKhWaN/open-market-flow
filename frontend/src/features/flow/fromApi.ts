@@ -58,6 +58,7 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
       vwap: [],
       vwapNow: null,
       volPace: f.vol_pace,
+      relVolume: f.rel_volume,
       oiPct: null,
       futPct: null,
       buildup: row?.setup_label ? BUILDUP[row.setup_label] : null,

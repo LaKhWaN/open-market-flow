@@ -31,6 +31,20 @@ def _previous(
     return last
 
 
+AVG_VOLUME_SESSIONS = 20
+
+
+def average_daily_volume(
+    daily: Sequence[Candle], session_date: date, sessions: int = AVG_VOLUME_SESSIONS
+) -> float | None:
+    """Mean volume of the last `sessions` daily candles before `session_date` (zero-volume days skipped)."""
+    before = [
+        c.volume for c in sorted(daily, key=lambda c: c.ts) if c.ts.date() < session_date and c.volume > 0
+    ]
+    window = before[-sessions:]
+    return sum(window) / len(window) if window else None
+
+
 def build_day_context(
     symbol: str,
     session_date: date,
@@ -60,4 +74,5 @@ def build_day_context(
         prev_fut_close=prev_fut.close if prev_fut else None,
         prev_fut_oi=prev_fut.oi if prev_fut else None,
         warnings=tuple(warnings),
+        avg_daily_volume=average_daily_volume(equity_daily, session_date),
     )

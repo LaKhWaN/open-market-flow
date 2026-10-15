@@ -231,8 +231,11 @@ class FlowStock(_Frozen):
     low: Price | None
     last: Price | None
     volume: int
-    # Average volume per minute over the last `pace_minutes` vs. the session-so-far average.
+    # Average volume per minute over the last `pace_minutes` vs. the session-so-far average; None until
+    # more than `pace_minutes` have passed (before that both windows are the same and it is always 1).
     vol_pace: Ratio | None
+    # Volume so far vs. the 20-session average daily volume scaled to the elapsed share of the session.
+    rel_volume: Ratio | None
 
 
 class FlowProfileBin(_Frozen):

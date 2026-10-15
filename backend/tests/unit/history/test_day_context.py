@@ -74,3 +74,19 @@ def test_today_candle_is_never_used_as_previous() -> None:
         "TEST", SESSION, equity_daily=eq, future_daily=[], adr_config=AdrConfig(), expected_prev_date=PREV
     )
     assert ctx.prev_close == eq[-2].close
+
+
+def test_average_daily_volume_uses_the_last_20_sessions_before_today() -> None:
+    eq = [
+        Candle("NSE_EQ|TEST", "1d", at(d, time(0, 0)), 100, 101, 99, 100, 1000 if i < 10 else 3000, None)
+        for i, d in enumerate(_days(30, SESSION))  # includes a candle for today, which must be ignored
+    ]
+    ctx = build_day_context(
+        "TEST", SESSION, equity_daily=eq, future_daily=[], adr_config=AdrConfig(), expected_prev_date=PREV
+    )
+    # the 20 sessions before SESSION are eq[9:29]: one at 1000, nineteen at 3000
+    assert ctx.avg_daily_volume == pytest.approx((1000 + 19 * 3000) / 20)
+    empty = build_day_context(
+        "TEST", SESSION, equity_daily=[], future_daily=[], adr_config=AdrConfig(), expected_prev_date=PREV
+    )
+    assert empty.avg_daily_volume is None

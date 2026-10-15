@@ -37,6 +37,7 @@ function flowFor(snap: Record<string, unknown>): unknown {
       last: 101,
       volume: 1000,
       vol_pace: 1.1,
+      rel_volume: 1.4,
     })),
     profiles: {},
   };

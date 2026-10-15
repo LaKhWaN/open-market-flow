@@ -42,7 +42,7 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
     ["OI", stock.oiPct == null ? "—" : `${fmtPct(stock.oiPct)} · ${stock.buildup ?? "no clear signal"}`, "FUT", `${fmtPct(stock.futPct)}${vsVwap ? ` · ${vsVwap}` : ""}`],
     ["VWAP", fmtPrice(vwapNow), "ZONE", stock.zone ? `${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}` : "—"],
     ["S1/S2", `${fmtPrice(stock.s1)} · ${fmtPrice(stock.s2)}`, "R1/R2", `${fmtPrice(stock.r1)} · ${fmtPrice(stock.r2)}`],
-    ["VOL PACE", stock.volPace == null ? "—" : `${stock.volPace.toFixed(2)}×`, "SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase()],
+    ["REL VOL", stock.relVolume == null ? "—" : `${stock.relVolume.toFixed(2)}×${stock.volPace == null ? "" : ` · pace ${stock.volPace.toFixed(2)}×`}`, "SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase()],
   ];
 
   return (

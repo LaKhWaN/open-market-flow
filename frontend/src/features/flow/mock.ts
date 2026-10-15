@@ -115,6 +115,7 @@ function makeStock(symbol: string, sector: string, sectorBias: number, rand: () 
     vwap,
     vwapNow: vwap[n].v,
     volPace: relVolume,
+    relVolume,
     oiPct,
     futPct,
     dayLow: lo,

@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { cardSlots, collectorRowY, DESIGN, type CardSlot } from "./layout";
 import "./flow.css";
 import { flowSeconds, phase, useReducedMotion } from "./motion";
+import { barScale } from "./scale";
 import { SESSION_MINUTES } from "./session";
 import { StockCard } from "./StockCard";
 import { sectorLabel, usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
@@ -180,7 +181,7 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
           <g key={s.symbol}>
             <path d={d} fill="none" stroke={lead ? dirColor(C, s.direction) : col} strokeWidth={lead ? 1.2 : 0.7} opacity={lead ? 0.95 : 0.32} />
             <path d={tail} fill="none" stroke={col} strokeWidth={0.5} opacity={0.3} />
-            <FlowDash d={tail} color={dirColor(C, s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.volPace ?? 1)} index={i} />
+            <FlowDash d={tail} color={dirColor(C, s.direction)} width={lead ? 1.4 : 0.9} opacity={lead ? 0.9 : 0.55} seconds={flowSeconds(s.relVolume ?? 1)} index={i} />
             {lead && (
               <>
                 <circle cx={ex} cy={ey} r={2.5} fill={dirColor(C, s.direction)} />
@@ -200,7 +201,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
   const rh = DESIGN.rowH(n);
   const x0 = DESIGN.collectorX;
   const w = DESIGN.collectorW;
-  const maxVol = Math.max(1, ...market.stocks.map((s) => s.volPace ?? 0));
+  const scale = barScale(market.stocks.map((s) => s.relVolume));
   const bullN = market.bullCount;
   const topBull = market.bullish.length;
   const topBear = market.bearish.length;
@@ -223,7 +224,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
       {topBear > 0 && bracket(DESIGN.bullTop + (n - topBear) * rh, DESIGN.bullTop + n * rh, C.bear, C.bearSoft)}
       {market.stocks.map((s, i) => {
         const y = collectorRowY(i, n);
-        const len = ((s.volPace ?? 0) / maxVol) * (w - 6);
+        const len = scale(s.relVolume) * (w - 6);
         const hot = hovered === s.symbol;
         return (
           <rect
@@ -241,7 +242,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
       <circle cx={x0 + w + 40} cy={boundary} r={3.5} fill={C.accent} />
       <text x={x0 - 6} y={boundary - 4} fontSize={9} fill={C.muted} textAnchor="end">{n}</text>
       <text x={x0 + w / 2} y={DESIGN.bearTop + DESIGN.blockH + 22} fontSize={8} fill={C.muted} textAnchor="middle" letterSpacing={1}>
-        VOLUME PACE
+        REL. VOLUME
       </text>
     </g>
   );
@@ -287,7 +288,7 @@ function Connectors({
         const sy = collectorRowY(rowIndex.get(stock.symbol) ?? 0, n);
         const mid = (x0 + tx) / 2;
         const d = `M${x0},${sy}C${mid},${sy} ${mid},${ty} ${tx},${ty}`;
-        const secs = flowSeconds(stock.volPace ?? 1) * (hot ? 0.5 : 1);
+        const secs = flowSeconds(stock.relVolume ?? 1) * (hot ? 0.5 : 1);
         return (
           <g key={`link-${stock.direction}-${stock.symbol}`}>
             <path

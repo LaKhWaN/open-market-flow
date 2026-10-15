@@ -548,6 +548,8 @@ export interface components {
             path: (number | null)[];
             /** Pct Change */
             pct_change: number | null;
+            /** Rel Volume */
+            rel_volume: number | null;
             /** Sector */
             sector: string;
             /** Signed Strength */
