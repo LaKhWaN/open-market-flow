@@ -13,7 +13,7 @@ describe("board and detail agree on screen", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("shows the same % change, strength, setup label and quality for ALPHA", async () => {
-    renderApp("/?stock=ALPHA");
+    renderApp("/board?stock=ALPHA");
     const row = snapshotFixture.bullish.find((r) => r.symbol === "ALPHA");
     if (!row || !row.setup_label || row.quality === null) throw new Error("fixture changed: ALPHA row incomplete");
 
@@ -34,7 +34,7 @@ describe("board and detail agree on screen", () => {
 
   it("warns in development when the detail drifts from the board for the same minute", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    renderApp("/?stock=ALPHA", {
+    renderApp("/board?stock=ALPHA", {
       ...defaultRoutes(),
       "/api/stocks/ALPHA?source=live": { ...detailAlphaFixture, pct_change: 2.11 },
     });
@@ -48,7 +48,7 @@ describe("board and detail agree on screen", () => {
 
   it("does not warn when the detail is for a different minute", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    renderApp("/?stock=ALPHA", {
+    renderApp("/board?stock=ALPHA", {
       ...defaultRoutes(),
       "/api/stocks/ALPHA?source=live": { ...detailAlphaFixture, as_of: "2026-10-13T10:04:00+05:30", pct_change: 1.9 },
     });

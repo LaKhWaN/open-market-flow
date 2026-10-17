@@ -78,3 +78,5 @@ class DayContext:
     prev_fut_close: float | None
     prev_fut_oi: float | None
     warnings: tuple[str, ...]  # e.g. "corporate_action_gap_truncated"
+    # Mean daily volume of the last AVG_VOLUME_SESSIONS sessions before the day; None without history.
+    avg_daily_volume: float | None = None

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Generic, TypeVar
 
 from omf.engine.types import MarketSnapshot
+from omf.runtime.quotes import QuotesOut
 
 T = TypeVar("T")
 
@@ -21,7 +22,14 @@ class StatusEvent:
     reason: str  # e.g. "connection", "replay", "day_started", "day_closed"
 
 
-RunnerEvent = SnapshotEvent | StatusEvent
+@dataclass(frozen=True, slots=True)
+class QuotesEvent:
+    """Latest index and stock prices; published at most every market.quotes_interval_seconds."""
+
+    quotes: QuotesOut
+
+
+RunnerEvent = SnapshotEvent | StatusEvent | QuotesEvent
 
 
 class _Closed:

@@ -19,15 +19,15 @@ It turns the whole F&O universe into one glanceable page:
 
 Free tools already show everything (scanners, heatmaps, OI tables), but a normal trader can't tell what matters. This product makes opinionated choices for the user: one method, one shortlist, one page. Every number on screen has a documented, testable definition.
 
-### Reference product
+### Prior art
 
-A paid product, **OrderBlock (order-block.com, ~₹7,999/year)**, does something similar. It has publicly disclosed its strength formula and most of its order-block rules (see §5). We implement the same *kind* of functionality with our own transparent rules.
+Paid intraday F&O terminals already do something similar, with mostly undisclosed rules. We implement the same *kind* of functionality with our own transparent rules (see §5).
 
-**Do not** copy their name, branding, UI layouts/screenshots, or marketing text. Our product is called **Open Market Flow**.
+**Do not** copy any commercial product's name, branding, screenshots, or marketing text. Our product is called **Open Market Flow**.
 
 ### Our differentiators
 
-1. **Fully open and documented** methodology, including the parts the paid product keeps hidden.
+1. **Fully open and documented** methodology, including the parts paid tools keep hidden.
 2. **Free**: users bring their own broker API (several Indian brokers offer free market-data APIs).
 3. **Point-in-time correct**: nothing repaints; historical replay shows exactly what was knowable at that minute.
 4. **Honest framing**: an analysis tool, not a tips service. Order blocks are a chart interpretation, not proof of institutional orders.

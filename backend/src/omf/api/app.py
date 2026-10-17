@@ -21,9 +21,11 @@ from omf.api import routes_broker, routes_market, routes_meta, routes_replay, ss
 from omf.api.deps import AppServices
 from omf.api.routes_broker import token_store_for
 from omf.api.routes_config import make_config_router
+from omf.api.routes_journal import make_journal_router
 from omf.api.routes_stats import make_stats_router
 from omf.api.security import AccessControlMiddleware, install_log_redaction
 from omf.config.loader import EnvSettings, LoadedConfig, repo_root
+from omf.journal.store import JournalStore
 from omf.market_calendar.clock import Clock
 from omf.runtime.live import LiveSession, build_live_session
 from omf.runtime.replay_session import ReplayManager
@@ -78,6 +80,7 @@ def create_app(
                     await task
             await replay.stop()
             stats_cache.close()
+            journal_store.close()
             live.events.close()
             aclose = getattr(live.adapter, "aclose", None)
             if aclose is not None:
@@ -99,7 +102,7 @@ def create_app(
         app.add_middleware(
             CORSMiddleware,
             allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-            allow_methods=["GET", "POST", "PUT"],
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
             allow_headers=["*"],
             allow_credentials=True,
         )
@@ -118,6 +121,15 @@ def create_app(
             scoring=scoring_store.current,
             min_sample=loaded.app.stats.min_sample,
             today=lambda: datetime.now(IST).date(),
+        )
+    )
+    journal_store = JournalStore(data_dir / "journal.duckdb")
+    app.include_router(
+        make_journal_router(
+            store=journal_store,
+            lan_access=loaded.app.server.lan_access,
+            behind_proxy=loaded.app.server.behind_proxy,
+            now=lambda: datetime.now(IST),
         )
     )
     app.include_router(

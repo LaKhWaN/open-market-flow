@@ -91,6 +91,10 @@ _TICK_SECONDS = (5, 20, 35, 50)
 _LATENCY = timedelta(milliseconds=150)
 
 
+def _is_index(key: str) -> bool:
+    return key.startswith(("NSE_INDEX|", "BSE_INDEX|"))
+
+
 def round_to_tick(price: float) -> float:
     return round(round(price / TICK_SIZE) * TICK_SIZE, 2)
 
@@ -208,6 +212,19 @@ class FakeAdapter:
             out.append(self._candle(instrument_key, "1m", start, bar))
         return out
 
+    async def get_minute_history(self, instrument_key: str, day: date) -> list[Candle]:
+        stock, kind = self._resolve(instrument_key)
+        session = self.session_for(day)
+        if session is None:
+            return []
+        now = self._clock.now()
+        out: list[Candle] = []
+        for start, bar in zip(session.minute_starts(), self._path(stock, kind, day), strict=True):
+            if start + ONE_MINUTE > now:
+                break
+            out.append(self._candle(instrument_key, "1m", start, bar))
+        return out
+
     async def stream(self, instrument_keys: Sequence[str]) -> AsyncIterator[FeedEvent]:
         now = self._clock.now()
         yield ConnectionEvent(received_ts=now, state="connected", detail="fake feed")
@@ -222,6 +239,9 @@ class FakeAdapter:
             stop = min(stop, at(now.date(), self._stream_until))
         ticks: list[Tick] = []
         for key in instrument_keys:
+            if _is_index(key):
+                ticks.extend(self._index_ticks(key, now.date(), first, stop))
+                continue
             stock, kind = self._resolve(key)
             prev_close = self._prev_close(stock, kind, now.date())
             volume = 0
@@ -241,7 +261,58 @@ class FakeAdapter:
                 await asyncio.sleep(0)
             yield tick
 
+    async def get_quotes(
+        self, instrument_keys: Sequence[str]
+    ) -> dict[str, tuple[float | None, float | None]]:
+        """Synthetic index quotes: the level at the clock's minute (or the close after hours) and its base."""
+        now = self._clock.now()
+        session = self.session_for(now.date())
+        out: dict[str, tuple[float | None, float | None]] = {}
+        for key in instrument_keys:
+            if not _is_index(key):
+                continue
+            base = self._index_base(key)
+            if session is None or now < session.open:
+                out[key] = (base, base)
+                continue
+            levels = self._index_levels(key, now.date())
+            minute = min(len(levels) - 1, max(0, int((now - session.open).total_seconds() // 60)))
+            out[key] = (levels[minute], base)
+        return out
+
     # ----------------------------------------------------------------- helpers
+
+    def _index_base(self, key: str) -> float:
+        if "VIX" in key.upper():
+            return 14.0
+        return round(18_000 + self._rng("index", key).random() * 50_000, 2)
+
+    def _index_levels(self, key: str, d: date) -> list[float]:
+        """Index level at each minute's close: its base moved by the average % move of the fake stocks
+        (VIX moves the other way, three times as much)."""
+        base = self._index_base(key)
+        paths = [(self._path(s, "EQ", d), self._prev_close(s, "EQ", d)) for s in self._stocks.values()]
+        n = min(len(p) for p, _ in paths)
+        out = []
+        for i in range(n):
+            mean = sum(p[i].close / prev - 1 for p, prev in paths) / len(paths)
+            factor = 1 - 3 * mean if "VIX" in key.upper() else 1 + mean
+            out.append(round(base * factor, 2))
+        return out
+
+    def _index_ticks(self, key: str, d: date, first: datetime, stop: datetime) -> list[Tick]:
+        session = self.session_for(d)
+        if session is None:
+            return []
+        base = self._index_base(key)
+        out = []
+        for start, level in zip(session.minute_starts(), self._index_levels(key, d), strict=False):
+            if start >= stop:
+                break
+            if start >= first:
+                stamp = start + timedelta(seconds=30)
+                out.append(Tick(key, stamp, stamp, level, None, None, None, base))
+        return out
 
     def _rng(self, *parts: object) -> random.Random:
         return random.Random(":".join([str(self._seed), *(str(p) for p in parts)]))

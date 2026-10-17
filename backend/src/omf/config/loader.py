@@ -40,6 +40,21 @@ class EnvSettings(BaseSettings):
     omf_trust_proxy: bool = False
 
 
+def _looks_like_jwt(value: str) -> bool:
+    return value.startswith("eyJ") and value.count(".") == 2 and len(value) > 100
+
+
+def env_warnings(env: EnvSettings) -> list[str]:
+    """Likely .env mistakes worth telling the user about. Messages never include secret values."""
+    warnings: list[str] = []
+    if env.upstox_api_key and _looks_like_jwt(env.upstox_api_key):
+        warnings.append(
+            "UPSTOX_API_KEY holds a token, not an API key (API keys are short IDs). "
+            "If it is your Upstox analytics token, move it to UPSTOX_ANALYTICS_TOKEN in .env."
+        )
+    return warnings
+
+
 def repo_root() -> Path:
     """Repository root. Valid for the editable install used in development; Docker sets OMF_CONFIG_DIR."""
     return Path(__file__).resolve().parents[4]

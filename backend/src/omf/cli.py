@@ -10,7 +10,7 @@ import typer
 
 from omf import __version__
 from omf.adapters.base import AdapterError
-from omf.config.loader import ConfigError, load_config, load_env
+from omf.config.loader import ConfigError, env_warnings, load_config, load_env
 from omf.market_calendar.calendar import TradingCalendar
 from omf.methodology.generate import render_methodology
 from omf.prepare import NotATradingDayError, run_prepare
@@ -53,6 +53,8 @@ def config_validate(config_dir: ConfigDirOption = None) -> None:
     )
     calendar = TradingCalendar(cfg.calendar, cfg.app.session)
     for warning in calendar.warnings_for(now_ist().date()):
+        typer.echo(f"WARNING: {warning}", err=True)
+    for warning in env_warnings(load_env()):
         typer.echo(f"WARNING: {warning}", err=True)
 
 
@@ -111,6 +113,8 @@ def prepare(
         raise typer.BadParameter("--date must be YYYY-MM-DD") from None
     try:
         env = load_env()
+        for warning in env_warnings(env):
+            typer.echo(f"WARNING: {warning}", err=True)
         cfg = load_config(config_dir, env)
         prepared, path = asyncio.run(run_prepare(cfg, env, d, refresh_history=refresh_history))
     except (ConfigError, NotATradingDayError, AdapterError) as exc:
@@ -122,6 +126,41 @@ def prepare(
     )
     for warning in prepared.warnings:
         typer.echo(f"WARNING: {warning}", err=True)
+
+
+@app.command("backfill-day")
+def backfill_day_command(
+    session_date: Annotated[
+        str | None,
+        typer.Argument(help="Session to rebuild, YYYY-MM-DD (default: the latest finished session)."),
+    ] = None,
+    config_dir: ConfigDirOption = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Rebuild a day that was already backfilled.")
+    ] = False,
+) -> None:
+    """Rebuild a finished session from the broker's 1-minute history so it can be viewed and replayed."""
+    from omf.runtime.backfill_day import BackfillDayError, run_backfill_day
+
+    try:
+        d = date.fromisoformat(session_date) if session_date else None
+    except ValueError:
+        raise typer.BadParameter("use YYYY-MM-DD") from None
+    try:
+        env = load_env()
+        for warning in env_warnings(env):
+            typer.echo(f"WARNING: {warning}", err=True)
+        cfg = load_config(config_dir, env)
+        result = asyncio.run(run_backfill_day(cfg, env, d, force=force))
+    except (ConfigError, BackfillDayError, NotATradingDayError, AdapterError) as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(
+        f"Backfilled {result.day_dir.name}: {result.minutes} minutes, {result.stocks} stocks -> {result.day_dir}"
+    )
+    for warning in result.warnings:
+        typer.echo(f"WARNING: {warning}", err=True)
+    typer.echo("Restart the app (docker compose restart backend) to show it as the closing board.")
 
 
 @app.command("verify-recording")
@@ -177,6 +216,8 @@ def serve(
     from omf.api.security import BindRefused, check_bind
 
     env = load_env()
+    for warning in env_warnings(env):
+        typer.echo(f"WARNING: {warning}", err=True)
     try:
         cfg = load_config(config_dir, env=env)
     except ConfigError as exc:

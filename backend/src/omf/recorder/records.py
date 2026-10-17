@@ -75,6 +75,7 @@ class DayContextRecord(_Record):
     prev_fut_close: float | None
     prev_fut_oi: float | None
     warnings: tuple[str, ...]
+    avg_daily_volume: float | None = None  # absent in recordings made before 2026-10-15
 
     @classmethod
     def of(cls, ctx: DayContext) -> DayContextRecord:

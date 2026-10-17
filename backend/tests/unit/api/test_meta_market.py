@@ -114,3 +114,26 @@ async def test_status_and_snapshot_on_holiday(tmp_path: Path) -> None:
         snap = (await client.get("/api/snapshot")).json()
         assert snap["as_of"].startswith("2026-01-05T09:45")
         assert (await client.get("/api/stocks/UPP")).status_code == 200
+
+
+async def test_flow_matches_snapshot_minute(client: httpx.AsyncClient, ctx: Ctx) -> None:
+    snap = (await client.get("/api/snapshot")).json()
+    flow = (await client.get("/api/flow")).json()
+    assert flow["as_of"] == snap["as_of"] and flow["mode"] == "live"
+    assert len(flow["stocks"]) == len(ctx.live.members())
+    assert set(flow["profiles"]) == {r["symbol"] for r in snap["bullish"] + snap["bearish"]}
+    same = (await client.get("/api/flow", params={"as_of": snap["as_of"]})).json()
+    assert same["minutes"] == flow["minutes"] > 0
+    assert all(len(st["path"]) == flow["minutes"] for st in flow["stocks"])
+
+
+async def test_flow_errors(client: httpx.AsyncClient) -> None:
+    assert (await client.get("/api/flow", params={"source": "replay"})).status_code == 404
+    assert (await client.get("/api/flow", params={"as_of": "2026-01-05T03:00:00+05:30"})).status_code == 404
+
+
+async def test_quotes(client: httpx.AsyncClient) -> None:
+    body = (await client.get("/api/quotes")).json()
+    assert [q["label"] for q in body["indices"]][:3] == ["NIFTY 50", "BANK NIFTY", "SENSEX"]
+    assert body["indices"][0]["ltp"] is not None
+    assert isinstance(body["prices"], dict)

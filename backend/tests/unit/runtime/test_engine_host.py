@@ -123,3 +123,20 @@ async def test_async_variants_match_sync() -> None:
     assert (await host.asnapshot_at(ts("09:40"), CFG)).model_dump_json() == sync.model_dump_json()
     detail = await host.adetail_at(ts("09:40"), "DWN", CFG)
     assert detail.symbol == "DWN"
+
+
+def test_flow_covers_universe_with_board_profiles_and_map_directions() -> None:
+    host = host_for()
+    snap = host.snapshot_at(ts("09:45"), CFG)
+    flow = host.flow_at(snap)
+    assert flow.as_of == snap.as_of and flow.mode == snap.mode
+    assert flow.minutes == 30 and flow.session_open == ts("09:15")
+    assert [s.symbol for s in flow.stocks] == sorted(m.symbol for m in host.members)
+    board = {r.symbol for r in snap.bullish + snap.bearish}
+    assert set(flow.profiles) == board
+    by_map = {p.symbol: p for p in snap.map}
+    for s in flow.stocks:
+        assert s.direction == by_map[s.symbol].direction
+        assert len(s.path) == 30
+        if by_map[s.symbol].pct_change is not None:
+            assert s.pct_change == by_map[s.symbol].pct_change

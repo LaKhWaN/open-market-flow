@@ -212,3 +212,43 @@ class StockDetail(_Frozen):
     why: list[str]
     board: Side | None
     board_rank: int | None
+
+
+class FlowStock(_Frozen):
+    """One stock's intraday trail for the flow board."""
+
+    symbol: str
+    sector: str
+    direction: Direction | None
+    signed_strength: Ratio | None
+    banned: bool
+    pct_change: Pct | None
+    # % change from the previous close at the close of each finished minute from the open;
+    # None until the first trade. A minute with no trade carries the last close forward.
+    path: list[Pct | None]
+    open: Price | None
+    high: Price | None
+    low: Price | None
+    last: Price | None
+    volume: int
+    # Average volume per minute over the last `pace_minutes` vs. the session-so-far average; None until
+    # more than `pace_minutes` have passed (before that both windows are the same and it is always 1).
+    vol_pace: Ratio | None
+    # Volume so far vs. the 20-session average daily volume scaled to the elapsed share of the session.
+    rel_volume: Ratio | None
+
+
+class FlowProfileBin(_Frozen):
+    price_low: Price
+    price_high: Price
+    up_volume: int
+    down_volume: int
+
+
+class FlowSnapshot(_Frozen):
+    as_of: datetime
+    mode: Literal["live", "replay"]
+    session_open: datetime
+    minutes: int
+    stocks: list[FlowStock]
+    profiles: dict[str, list[FlowProfileBin]]

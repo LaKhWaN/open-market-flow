@@ -68,3 +68,11 @@ def test_duplicate_timestamps_keep_first() -> None:
 def test_malformed_payloads_raise(payload: dict[str, object]) -> None:
     with pytest.raises(AdapterError):
         parse_candles(payload, "NSE_EQ|TEST0001", "1m")
+
+
+def test_minute_path_is_one_day() -> None:
+    from omf.adapters.upstox.history import minute_candles_path
+
+    assert minute_candles_path("NSE_EQ|TEST0001", D) == (
+        "/v3/historical-candle/NSE_EQ%7CTEST0001/minutes/1/2026-01-05/2026-01-05"
+    )

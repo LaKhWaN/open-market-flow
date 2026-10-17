@@ -13,7 +13,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from omf import __version__
-from omf.adapters.base import AdapterError, ConnectionEvent, FeedEvent, MarketDataAdapter
+from omf.adapters.base import AdapterError, ConnectionEvent, FeedEvent, MarketDataAdapter, QuoteSource
 from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.candles.backfill import Backfill, backfill_intraday
@@ -21,7 +21,7 @@ from omf.candles.builder import CandleBuilder
 from omf.config.live import ScoringConfigStore
 from omf.config.loader import EnvSettings, LoadedConfig
 from omf.config.schema import ScoringConfig
-from omf.engine.types import MarketSnapshot, StockDetail
+from omf.engine.types import FlowSnapshot, MarketSnapshot, StockDetail
 from omf.history.store import HistoryStore
 from omf.market_calendar.calendar import SessionWindow, TradingCalendar
 from omf.market_calendar.clock import Clock, WallClock
@@ -33,8 +33,9 @@ from omf.recorder.replay import ReplaySource
 from omf.recorder.writer import RecordingWriter
 from omf.reference.ban_list import BanList
 from omf.runtime.engine_host import EngineHost
-from omf.runtime.events import Broadcaster, RunnerEvent, StatusEvent
+from omf.runtime.events import Broadcaster, QuotesEvent, RunnerEvent, StatusEvent
 from omf.runtime.fake_clock import FAKE_SESSION_DATE, FAKE_START, FakeSessionClock, fake_config
+from omf.runtime.quotes import QuoteBoard
 from omf.runtime.replay_session import first_eval_minute
 from omf.runtime.runner import SessionRunner
 from omf.runtime.scoring_switch import ScoringSwitch
@@ -126,6 +127,9 @@ class LiveSession:
         self.last_error: str | None = None  # last day-level failure; cleared when a day completes
         self._retry_seconds = 30.0
         self._grace = timedelta(seconds=cfg.app.session.engine_delay_seconds)
+        self.quotes = QuoteBoard(cfg.app.market.indices)
+        self._quotes_interval = timedelta(seconds=cfg.app.market.quotes_interval_seconds)
+        self._quotes_published: datetime | None = None
 
     # ------------------------------------------------------------ queries
 
@@ -153,6 +157,16 @@ class LiveSession:
             return await closing.host.adetail_at(closing.snapshot.as_of, symbol, closing.scoring)
         raise LookupError("no snapshot for that minute")
 
+    async def flow(self, as_of: datetime | None = None) -> FlowSnapshot:
+        runner = self.runner
+        if runner is not None and runner.state.latest is not None:
+            if as_of is None or as_of in runner.state.snapshots:
+                return await runner.flow(as_of)
+        closing = self.closing
+        if closing is not None and (as_of is None or as_of == closing.snapshot.as_of):
+            return await closing.host.aflow_at(closing.snapshot)
+        raise LookupError("no snapshot for that minute")
+
     def members(self) -> list[UniverseMember]:
         if self.runner is not None:
             return self.runner.host.members
@@ -165,7 +179,33 @@ class LiveSession:
 
     # --------------------------------------------------------------- loop
 
+    async def _seed_quotes(self) -> None:
+        """Index levels over REST so the strip has values before the first tick and after hours."""
+        if not isinstance(self.adapter, QuoteSource) or not self.quotes.index_keys:
+            return
+        try:
+            quotes = await self.adapter.get_quotes(self.quotes.index_keys)
+        except Exception as exc:  # cosmetic: never let the index strip stop the session
+            log.warning("index quotes unavailable (%s)", type(exc).__name__)
+            return
+        for key, (ltp, prev_close) in quotes.items():
+            self.quotes.seed(key, ltp=ltp, prev_close=prev_close)
+        self._publish_quotes(force=True)
+
+    def _publish_quotes(self, *, force: bool = False) -> None:
+        now = self.clock.now()
+        if (
+            not force
+            and self._quotes_published is not None
+            and now - self._quotes_published < self._quotes_interval
+        ):
+            return
+        if self.quotes.take_dirty() or force:
+            self._quotes_published = now
+            self.events.publish(QuotesEvent(self.quotes.snapshot()))
+
     async def run(self, *, stop_at: datetime | None = None) -> None:
+        await self._seed_quotes()
         while not self._stop.is_set():
             now = self.clock.now()
             today = now.date()
@@ -249,6 +289,12 @@ class LiveSession:
             raise AdapterError(
                 f"history unavailable for {failed} of {len(prepared.instrument_keys)} instruments; not caching"
             )
+        no_prev = sum(1 for ctx in prepared.day_context.values() if ctx.prev_close is None)
+        if prepared.universe and no_prev * 2 > len(prepared.universe):
+            # The broker has not published the previous session yet: retry rather than cache empty boards.
+            raise AdapterError(
+                f"previous close unavailable for {no_prev} of {len(prepared.universe)} stocks; not caching"
+            )
         save_prepared(path, prepared, self.clock.now())
         return prepared
 
@@ -276,6 +322,7 @@ class LiveSession:
             session,
             concurrency=self.cfg.app.history.fetch_concurrency,
         )
+        self.quotes.set_symbols({m.equity.instrument_key: m.symbol for m in prepared.universe})
         meta = RecordingMeta.from_prepared(
             prepared, self.cfg, broker=self.adapter.name, app_version=__version__, started_at=self.clock.now()
         )
@@ -365,10 +412,15 @@ class LiveSession:
                         feed_done = True
                     elif isinstance(item, _Refill):  # seed between events: no race with the runner
                         runner.add_gap_candles(item.backfill.all_candles(), record=True)
+                    elif isinstance(item, Tick):
+                        self.quotes.on_tick(item)
+                        if not self.quotes.is_index(item.instrument_key):  # indices: price strip only
+                            await runner.process_event(item)
                     else:
                         await runner.process_event(item)
                     item = queue.get_nowait() if not queue.empty() else None
                 await runner.evaluate_due(self.clock.now())
+                self._publish_quotes()
                 if feed_done and stop_at is not None:
                     break
         finally:
@@ -385,7 +437,7 @@ class LiveSession:
         attempt = 0
         while not self._stop.is_set():
             try:
-                async for event in self.adapter.stream(keys):
+                async for event in self.adapter.stream([*keys, *self.quotes.index_keys]):
                     queue.put_nowait(event)
                     if isinstance(event, Tick):
                         attempt = 0

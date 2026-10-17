@@ -50,3 +50,40 @@ body {
 .omf-markdown pre { background: rgb(15 23 42); padding: 0.75rem; overflow-x: auto; border-radius: 0.5rem; }
 .omf-markdown table { border-collapse: collapse; margin: 0.75rem 0; display: block; overflow-x: auto; }
 .omf-markdown th, .omf-markdown td { border: 1px solid rgb(51 65 85); padding: 0.25rem 0.5rem; text-align: left; }
+
+/*
+ * Light theme for the classic pages. They are styled for a dark slate background, so light mode
+ * flips the slate scale and darkens the 200-400 accent shades used for text on it. Tailwind's
+ * utilities read these variables, so no component changes are needed. /flow has its own palette.
+ */
+:root[data-theme="light"] {
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+  --color-white: oklch(12.9% 0.042 264.695);
+  --color-black: oklch(98.4% 0.003 247.858);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-bull: #16a34a;
+  --color-bear: #dc2626;
+  --color-chop: #64748b;
+  --color-highlight: #ca8a04;
+}

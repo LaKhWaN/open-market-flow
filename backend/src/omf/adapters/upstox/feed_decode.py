@@ -46,6 +46,8 @@ def _tick(key: str, feed: Any, received_ts: datetime) -> Tick | None:
         volume_today = int(market.vtt) if market.vtt > 0 else None
         if market.oi > 0 and not key.startswith("NSE_EQ|"):
             oi = float(market.oi)
+    elif feed.HasField("fullFeed") and feed.fullFeed.HasField("indexFF"):
+        ltpc = feed.fullFeed.indexFF.ltpc  # indices: price only, no volume or OI
     elif feed.HasField("ltpc"):
         ltpc = feed.ltpc
     else:

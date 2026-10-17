@@ -46,6 +46,14 @@ def first_eval_minute(session: SessionWindow, backfilled_until: datetime | None)
     return max(start, session.open + ONE_MINUTE)
 
 
+def replay_start(meta: RecordingMeta) -> datetime:
+    """First replayable minute. A history-built recording has every minute's candles, so all of them."""
+    session = meta.session_window()
+    if meta.source == "history":
+        return session.open + ONE_MINUTE
+    return first_eval_minute(session, meta.backfilled_until)
+
+
 class ReplaySession(SessionRunner):
     def __init__(
         self,
@@ -60,7 +68,7 @@ class ReplaySession(SessionRunner):
         session = meta.session_window()
         host = EngineHost(meta.members(), meta.contexts(), mode="replay", session=session, executor=executor)
         host.add_candles(candles)
-        first = first_eval_minute(session, meta.backfilled_until)
+        first = replay_start(meta)
         last_end = max((c.ts + ONE_MINUTE for c in candles), default=first)
         super().__init__(
             "replay",

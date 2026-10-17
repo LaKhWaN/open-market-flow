@@ -11,7 +11,7 @@ test.describe("board", () => {
   });
 
   test("renders both boards, IST times and the detail drawer", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/board");
     await expect(page.getByRole("status")).toContainText("LIVE");
     await expect(page.getByTestId("as-of")).toContainText("As of 10:05 IST");
 
@@ -35,7 +35,7 @@ test.describe("board", () => {
   });
 
   test("lays the boards out for the viewport", async ({ page }, testInfo) => {
-    await page.goto("/");
+    await page.goto("/board");
     const bull = await page.getByRole("list", { name: "Bullish board" }).boundingBox();
     const bear = await page.getByRole("list", { name: "Bearish board" }).boundingBox();
     expect(bull).not.toBeNull();
@@ -51,7 +51,7 @@ test.describe("board", () => {
 
   test("opens the detail as a full-width sheet on phones", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "phone", "phone-only layout check");
-    await page.goto("/?stock=ALPHA");
+    await page.goto("/board?stock=ALPHA");
     const dialog = page.getByRole("dialog", { name: "ALPHA" });
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
@@ -73,6 +73,7 @@ for (const [path, heading] of [
   ["/replay", "Replay"],
   ["/methodology", "Methodology"],
   ["/settings", "Settings"],
+  ["/journal", "Journal"],
 ] as const) {
   test(`${path} renders without horizontal scroll`, async ({ page }) => {
     await mockApi(page);
@@ -86,4 +87,46 @@ test("unknown paths show the not-found page", async ({ page }) => {
   await mockApi(page);
   await page.goto("/does-not-exist");
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+});
+
+test.describe("flow board", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockApi(page);
+  });
+
+  test("shows the boards and opens a stock with previous/next", async ({ page }, testInfo) => {
+    await page.goto("/flow");
+    await expect(page.getByRole("status", { name: /Data freshness: LIVE/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Indices and market mood" }).getByRole("group", { name: "NIFTY 50" })).toContainText("22,777.85");
+    if (testInfo.project.name === "phone") {
+      const list = page.getByRole("list", { name: "Bullish stocks" });
+      await expect(list.getByRole("listitem")).toHaveCount(3);
+      await list.getByRole("button", { name: /^ALPHA/ }).click();
+    } else {
+      await page.getByRole("button", { name: /^ALPHA .*bullish rank 1$/ }).first().click();
+    }
+    const dialog = page.getByRole("dialog", { name: "ALPHA detail" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("1 / 3")).toBeVisible();
+    await dialog.getByRole("button", { name: "Next →" }).click();
+    await expect(page.getByRole("dialog", { name: "BRAVO detail" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("home", () => {
+  test("summarises the market and opens a top stock", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Market today" })).toBeVisible();
+    const bull = page.getByRole("region", { name: "Strongest bullish" });
+    await expect(bull.getByRole("button")).toHaveCount(3);
+    await bull.getByRole("button", { name: /^ALPHA/ }).click();
+    await expect(page.getByRole("dialog", { name: "ALPHA detail" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /Classic board/ }).click();
+    await expect(page).toHaveURL(/\/board$/);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
 });

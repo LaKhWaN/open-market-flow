@@ -27,3 +27,21 @@ async def test_stats_and_config_routes_and_methodology_follow_the_store(tmp_path
         assert "K = 3.0" in (await client.get("/api/methodology")).json()["markdown"]
         assert (await client.get("/api/methodology")).json()["config"]["strength"]["k"] == 3.0
         assert "k: 3.0" in (ctx.live.cfg.config_dir / "scoring.yaml").read_text()
+
+
+async def test_journal_is_served_and_stored_under_the_data_dir(tmp_path: Path) -> None:
+    ctx = await make_ctx(tmp_path)
+    async with client_for(ctx.app) as client:
+        trade = {
+            "trade_date": "2026-01-05",
+            "symbol": "FAKEIT",
+            "side": "short",
+            "qty": 5,
+            "entry": 100,
+            "exit": 98,
+        }
+        created = await client.post("/api/journal", json=trade, headers={"X-OMF-Request": "1"})
+        assert created.status_code == 201, created.text
+        assert (await client.get("/api/journal")).json()["summary"]["net_pnl"] == 10.0
+    data_dir = ctx.live.cfg.resolve_path(ctx.live.cfg.app.paths.data_dir)
+    assert (data_dir / "journal.duckdb").is_file()

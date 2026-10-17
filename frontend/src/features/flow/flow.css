@@ -1,0 +1,88 @@
+/* Flow-board motion: dashes stream along links, live heads pulse. All of it stops for reduced motion. */
+@keyframes omf-flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes omf-flow-pulse {
+  0% {
+    r: 2.5;
+    opacity: 0.9;
+  }
+  100% {
+    r: 10;
+    opacity: 0;
+  }
+}
+
+@keyframes omf-flow-band {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Cards glide to a new slot when the minute's ranking moves them. */
+.omf-flow-card {
+  transition:
+    left 400ms ease,
+    top 400ms ease,
+    width 400ms ease,
+    height 400ms ease,
+    box-shadow 120ms,
+    border-color 120ms;
+}
+
+/* A stock that just entered the top of its board gets one soft highlight that fades out. */
+@keyframes omf-flow-new {
+  from {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--omf-flow-highlight, #e3b341) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.omf-flow-new {
+  animation: omf-flow-new 2.5s ease-out 1;
+}
+
+.omf-flow-dash {
+  stroke-dasharray: 3 21;
+  stroke-linecap: round;
+  animation: omf-flow-dash linear infinite;
+}
+
+.omf-flow-pulse {
+  animation: omf-flow-pulse 1.8s ease-out infinite;
+}
+
+.omf-flow-band {
+  animation: omf-flow-band 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omf-flow-dash,
+  .omf-flow-pulse,
+  .omf-flow-band {
+    animation: none;
+  }
+  .omf-flow-card {
+    transition: none;
+  }
+  .omf-flow-new {
+    animation: none;
+    outline: 2px solid var(--omf-flow-highlight, #e3b341);
+  }
+  .omf-flow-dash {
+    stroke-dasharray: none;
+    opacity: 0;
+  }
+  .omf-flow-pulse {
+    opacity: 0;
+  }
+}
