@@ -490,13 +490,14 @@
 /* contact + final CTA */
 .lp-contact {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   margin-top: 32px;
 }
 .lp-contact a.lp-card {
   text-decoration: none;
   display: block;
+  overflow-wrap: anywhere;
 }
 .lp-final {
   margin: 96px 0 0;
@@ -551,6 +552,9 @@
 
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 980px) {
+  .lp-contact {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .lp-grid {
     grid-template-columns: repeat(2, 1fr);
   }

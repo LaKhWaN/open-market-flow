@@ -42,6 +42,8 @@ describe("LandingPage", () => {
     const contact = screen.getByRole("region", { name: "Contact" });
     const hrefs = within(contact).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs.some((h) => h?.includes("github.com/LaKhWaN/open-market-flow/issues"))).toBe(true);
+    expect(hrefs).toContain("mailto:upenderlakhwan@gmail.com");
+    expect(contact).toHaveTextContent("upenderlakhwan@gmail.com");
     const nav = screen.getByRole("navigation", { name: "Page" });
     for (const name of ["Features", "How it works", "FAQ", "Contact"]) {
       expect(within(nav).getByRole("link", { name })).toHaveAttribute("href", expect.stringMatching(/^#/));
