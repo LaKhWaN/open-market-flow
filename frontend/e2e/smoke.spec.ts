@@ -63,7 +63,7 @@ test.describe("board", () => {
 test.describe("waiting state", () => {
   test("explains when the first board will appear", async ({ page }) => {
     await mockApi(page, { snapshot: false });
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByText(/Waiting for the first board/)).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -118,7 +118,7 @@ test.describe("flow board", () => {
 test.describe("home", () => {
   test("summarises the market and opens a top stock", async ({ page }) => {
     await mockApi(page);
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1, name: "Market today" })).toBeVisible();
     const bull = page.getByRole("region", { name: "Strongest bullish" });
     await expect(bull.getByRole("button")).toHaveCount(3);
@@ -128,5 +128,18 @@ test.describe("home", () => {
     await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /Classic board/ }).click();
     await expect(page).toHaveURL(/\/board$/);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("landing", () => {
+  test("explains the product and leads into the flow board", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("F&O market");
+    await page.getByRole("region", { name: "FAQ" }).getByText("Is it free?").click();
+    await expect(page.getByText(/open source, and Upstox offers/)).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("region", { name: "Introduction" }).getByRole("link", { name: /Open the flow board/ }).click();
+    await expect(page).toHaveURL(/\/flow$/);
   });
 });

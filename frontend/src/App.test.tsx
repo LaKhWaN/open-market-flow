@@ -8,14 +8,20 @@ describe("App", () => {
     renderApp("/board");
     expect(screen.getByRole("link", { name: "Open Market Flow" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const name of ["Home", "Board", "Flow", "Journal", "Replay", "Methodology", "Settings"]) {
+    for (const name of ["Dashboard", "Board", "Flow", "Journal", "Replay", "Methodology", "Settings"]) {
       expect(nav).toContainElement(screen.getByRole("link", { name }));
     }
     expect(screen.getByRole("contentinfo")).toHaveTextContent("not investment advice");
   });
 
-  it("opens on the home page with the live stream", () => {
+  it("opens on the landing page, which needs no stream", () => {
     renderApp("/");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/F&O market/);
+    expect(FakeEventSource.instances).toHaveLength(0);
+  });
+
+  it("serves the market dashboard at /dashboard with the live stream", () => {
+    renderApp("/dashboard");
     expect(FakeEventSource.latest().url).toBe("/api/stream?source=live");
     expect(screen.getByText(/Waiting for the first board/)).toBeInTheDocument();
   });

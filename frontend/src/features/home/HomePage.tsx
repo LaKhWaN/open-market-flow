@@ -37,6 +37,7 @@ export function HomePage() {
           </Link>
           <nav aria-label="Main" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             {[
+              ["/dashboard", "Dashboard"],
               ["/flow", "Flow"],
               ["/board", "Board"],
               ["/journal", "Journal"],

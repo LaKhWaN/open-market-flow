@@ -4,6 +4,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { Dashboard } from "./pages/Dashboard";
 import { FlowPage } from "./features/flow/FlowPage";
 import { HomePage } from "./features/home/HomePage";
+import { LandingPage } from "./features/landing/LandingPage";
 import { JournalPage } from "./features/journal/JournalPage";
 import { StatsPage } from "./features/stats/StatsPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
@@ -25,7 +26,9 @@ export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
       </StreamProvider>
     );
   }
-  if (pathname === "/") {
+  // The landing page needs no market data: it renders a synthetic preview only.
+  if (pathname === "/") return <LandingPage />;
+  if (pathname === "/dashboard") {
     return (
       <StreamProvider key="home" source="live" options={streamOptions}>
         <HomePage />

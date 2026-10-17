@@ -12,7 +12,7 @@ describe("Overview (dashboard)", () => {
   it("shows waiting state when no snapshot exists yet", async () => {
     const routes = defaultRoutes();
     delete routes["/api/snapshot?source=live"]; // backend answers 404 before the first minute closes
-    renderApp("/", routes);
+    renderApp("/board", routes);
     expect(await screen.findByText(/Waiting for the first board/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Bullish board" })).not.toBeInTheDocument();
