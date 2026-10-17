@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.0
       - name: Repository guard (no market data, no secrets, synthetic fixtures)
         run: bash scripts/guard_repo.sh
       - name: Script self-tests
