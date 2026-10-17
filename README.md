@@ -4,6 +4,8 @@
 
 > Open Market Flow is an analytics tool, **not investment advice**. Read [DISCLAIMER.md](DISCLAIMER.md) before use.
 
+![The flow board: every F&O stock's intraday path flows into a ranked relative-volume column and the top 20 cards on each side (synthetic demo data)](docs/screenshots/flow-light.png)
+
 ## What it is
 
 Open Market Flow puts the ~200 NSE stocks that have futures & options on one glanceable page, refreshed every minute:
@@ -14,6 +16,14 @@ Open Market Flow puts the ~200 NSE stocks that have futures & options on one gla
   - a 5-minute chart with a rule-based **order block zone**, **liquidity levels**, VWAP, the previous day's high/low, and the level where the chart idea is **invalidated**;
   - a **setup-quality score**, always shown with its component breakdown;
   - a plain-English **"why it's here"**.
+
+Around those boards:
+
+- **Flow board** (`/flow`). Every F&O stock's intraday path flows into a relative-volume column and on into the top 20 cards per side, growing from small cards to wide chart cards for the top three. Ranks update each finished minute; prices tick every second. It also has a stacked layout for phones, search, and a replay mode.
+- **Home** (`/`). Today's market at a glance: status, bullish / bearish / choppy counts, leading and lagging sectors, the three strongest stocks each side and the choppy list.
+- **Index strip.** NIFTY 50, BANK NIFTY, SENSEX, FIN NIFTY, MIDCAP SELECT and INDIA VIX live, with an overall market mood and advance/decline count.
+- **Trading journal** (`/journal`). Log your own trades and see P&L per trade, totals and a monthly P&L calendar. Stored only on your machine.
+- **Light and dark themes** on every page.
 
 Every metric has a written, testable definition. The in-app **Methodology** page (also at [docs/methodology.md](docs/methodology.md)) is generated from the same config the engine uses, so the documentation cannot drift from the code.
 
@@ -29,6 +39,20 @@ It is built around three promises:
 - **Not proof of institutional activity.** An "order block" here is a chart interpretation built from fixed rules. It is not evidence that anyone placed orders there.
 - **Not a predictor.** The setup-quality score is a transparent v0 heuristic. It makes no claim of predictive power.
 - **Not a hosted website.** It runs on your machine with your broker account. See [Data, privacy and redistribution](#data-privacy-and-redistribution).
+
+## Screenshots
+
+All screenshots use synthetic data (`/flow?mock=1` and the fake broker); no real market data is published here.
+
+| | |
+|---|---|
+| ![Flow board, dark theme](docs/screenshots/flow-dark.png) | ![Stock detail with order-block zone, VWAP, levels and previous/next](docs/screenshots/stock-detail.png) |
+| **Flow board, dark theme** | **Stock detail**: zones and liquidity of the whole day, VWAP, reference levels |
+| ![Home page](docs/screenshots/home.png) | ![Trading journal with P&L calendar](docs/screenshots/journal.png) |
+| **Home**: market today, index strip, strongest stocks, choppy list | **Journal**: trades, summary and P&L calendar |
+
+<p align="center"><img src="docs/screenshots/phone.png" alt="Flow board on a phone: counts, dot strip, sectors and board tabs" width="320"></p>
+<p align="center"><b>On a phone</b>: stacked layout with board tabs; tap a row for a bottom sheet with previous/next.</p>
 
 ## Quick start
 
@@ -97,7 +121,14 @@ During market hours the boards appear about two seconds after each minute closes
 
 ## Replay
 
-Every recorded day lives in `var/recordings/YYYY-MM-DD/` (raw ticks plus 1-minute candles). Open **Replay** in the app, pick a date, then play, pause, step one minute at a time, or change the speed. The board, map and charts rebuild exactly as they looked live at each minute. Live and replay run through the same engine code.
+Every recorded day lives in `var/recordings/YYYY-MM-DD/` (raw ticks plus 1-minute candles). Open **Replay** in the app, pick a date, then play, pause, step one minute at a time, or change the speed. The board, map and charts rebuild exactly as they looked live at each minute. Live and replay run through the same engine code. The flow board can replay too: open **Flow → Replay** (`/flow?source=replay`).
+
+**A day the app wasn't running for** can be rebuilt from Upstox's 1-minute history (no ticks, so `verify-recording` can't check it):
+
+```bash
+docker compose run --rm backend omf backfill-day 2026-10-16   # or omit the date for the latest finished session
+docker compose restart backend
+```
 
 ### Recording a demo GIF
 
@@ -133,6 +164,8 @@ By default the app listens on `127.0.0.1` only, so nothing on your network can r
 4. Run `docker compose up -d`, then browse to `http://<your computer's LAN IP>:8000`.
 
 The connection is plain HTTP, so anyone on the same network can see the traffic. Don't use this on public Wi-Fi, and don't forward the port to the internet.
+
+**Tunnels (ngrok, Cloudflare Tunnel, Tailscale Funnel).** Behind the bundled proxy the app trusts every request when `server.lan_access` is off, so a tunnel without a password exposes your data, settings and broker token form to anyone with the URL. Always put a password in front, for example `ngrok http 8000 --basic-auth "user:<long random password>"`, or turn on `server.lan_access` with `OMF_LAN_PASSWORD`. For private use, a VPN such as Tailscale (without Funnel) is safer than a public URL. Keep the link to yourself: live exchange data is licensed for your own use.
 
 ## Data, privacy and redistribution
 
