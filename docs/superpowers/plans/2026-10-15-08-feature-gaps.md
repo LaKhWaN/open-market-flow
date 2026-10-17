@@ -1,6 +1,6 @@
-# Plan 08: order-block.com feature parity
+# Plan 08: feature gaps vs. commercial F&O terminals
 
-**Goal:** close the gaps found when comparing Open Market Flow with order-block.com's terminal (landing page, `/updates`, `/blog`, checked 2026-10-15), except the content and SaaS pieces (learning videos, community, accounts, payments), which don't fit a self-hosted open-source tool.
+**Goal:** close the feature gaps found when comparing Open Market Flow with commercial intraday F&O terminals (checked 2026-10-15), except the content and SaaS pieces (learning videos, community, accounts, payments), which don't fit a self-hosted open-source tool.
 
 **Constraints (unchanged from the brief):** neutral wording (no buy/sell/target/pick/R:R/recommendation); data stays local; nothing committed from `var/`; every change test-first; backend `ruff`/`mypy --strict`/`pytest`, frontend `oxlint`/`tsc`/`vitest`/Playwright green before each commit.
 
