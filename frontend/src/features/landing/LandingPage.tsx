@@ -393,7 +393,7 @@ const PRINCIPLES = [
   },
   {
     title: "Not advice",
-    text: "No buy or sell calls, no targets, no tips. It shows reference and invalidation levels and calls them nothing more. You decide.",
+    text: "No trade calls, no price objectives, no tips. It shows reference and invalidation levels and calls them nothing more. You decide.",
   },
 ];
 
@@ -409,7 +409,7 @@ const FAQ: [string, string][] = [
   ["Is it free?", "Yes. The software is open source, and Upstox offers its market-data APIs free to account holders. You run it on your own computer, so there is nothing to subscribe to."],
   ["Do I need a broker account?", "For live data, yes: an Upstox account and a free read-only analytics token. Without one you can still explore everything on synthetic data."],
   ["Which brokers are supported?", "Upstox today. The broker layer is a small adapter with a published template and conformance tests, so more brokers can be added by the community."],
-  ["Is this investment advice?", "No. It is an analytics tool. It never tells you to buy or sell and shows no targets. Order blocks and levels are rule-based chart interpretations, not evidence of anyone's orders."],
+  ["Is this investment advice?", "No. It is an analytics tool. It never tells you what to trade and shows no price objectives. Order blocks and levels are rule-based chart interpretations, not evidence of anyone's orders."],
   ["Does it place orders?", "Never. It only reads market data. It has no order-placing code at all."],
   ["Where is my data stored?", "On your machine only: your token in a local file, recordings and the journal under ./var. Nothing is sent anywhere except requests to your broker."],
   ["Why does the board update every minute, not every second?", "Rankings, zones and breakouts are defined on finished candles; recomputing them mid-candle would make them flicker. Prices and indices update every second; the ranking settles once per minute."],
