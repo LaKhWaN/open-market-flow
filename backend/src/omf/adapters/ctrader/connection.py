@@ -43,6 +43,11 @@ ALLOWED_REQUESTS: frozenset[int] = frozenset(
 )
 _ERROR_TYPES = (m.ProtoOAErrorRes().payloadType, cm.ProtoErrorRes().payloadType)
 _HEARTBEAT = cm.ProtoHeartbeatEvent().payloadType
+_SESSION_ENDED = (
+    m.ProtoOAAccountDisconnectEvent,
+    m.ProtoOAClientDisconnectEvent,
+    m.ProtoOAAccountsTokenInvalidatedEvent,
+)
 
 
 class CTraderError(AdapterError):
@@ -161,6 +166,10 @@ class CTraderConnection:
             return
         future = self._pending.get(client_msg_id) if client_msg_id else None
         if future is None or future.done():
+            if isinstance(message, _SESSION_ENDED):
+                self._dead = (
+                    True  # the account session is gone: the owner must re-authorise on a new connection
+                )
             self._events.put_nowait(message)
         elif payload_type in _ERROR_TYPES:
             err: Any = message

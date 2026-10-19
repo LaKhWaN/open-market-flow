@@ -105,7 +105,11 @@ class CTraderAdapter:
                 return AuthStatus(False, "none", None, "Log in with cTrader in Settings")
             await self._connection(token)
         except (AdapterError, CTraderTokenStoreError) as exc:  # messages never carry tokens or URLs
-            return AuthStatus(False, "access_token", None, f"cTrader login failed: {exc}")
+            relogin = "TOKEN_INVALID" in str(exc) or (
+                "token request failed" in str(exc) and "network error" not in str(exc)
+            )  # the pair is dead, retrying will not help
+            hint = ": log in again" if relogin else ""
+            return AuthStatus(False, "access_token", None, f"cTrader login failed: {exc}{hint}")
         return AuthStatus(
             True, "access_token", token.expires_at, f"cTrader {self._environment} account {self._account_id}"
         )

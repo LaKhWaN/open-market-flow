@@ -202,6 +202,43 @@ async def test_ensure_auth_reuses_the_connection_and_reconnects_after_a_drop(
     assert server.received.count(APP_AUTH) == 2
 
 
+async def _wait_dead(adapter: CTraderAdapter) -> None:
+    async with asyncio.timeout(WAIT):
+        while adapter._conn is not None and adapter._conn.connected:
+            await asyncio.sleep(0.005)
+
+
+@pytest.mark.parametrize("push", ["push_account_disconnect", "push_client_disconnect"])
+async def test_a_disconnect_push_on_the_shared_connection_means_a_transparent_reconnect(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], push: str
+) -> None:
+    adapter, server = adapter_and_server()
+    assert (await adapter.ensure_auth()).ok
+    await getattr(server, push)()
+    await _wait_dead(adapter)
+    assert [i.symbol for i in await adapter.get_instruments()] == ["EURUSD"]
+    assert server.received.count(APP_AUTH) == 2
+
+
+@respx.mock
+async def test_ensure_auth_fails_once_a_failed_refresh_ended_the_session(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]],
+) -> None:
+    adapter, server = adapter_and_server(account_id=1)
+    respx.get(TOKEN_URL).mock(return_value=httpx.Response(400, json={"errorCode": "ACCESS_DENIED"}))
+    assert (await adapter.ensure_auth()).ok  # the shared connection is open
+    async with streaming(adapter, server, [EUR]) as feed:
+        await feed.next()
+        await subscribed(server)
+        server.access_tokens = set()  # revoked: the old pair is dead
+        await server.invalidate_token()
+        assert [(await feed.next()).state, (await feed.next()).state] == ["reconnecting", "disconnected"]  # type: ignore[attr-defined]
+    await _wait_dead(adapter)
+    status = await adapter.ensure_auth()
+    assert not status.ok and "log in again" in status.message
+    assert all(secret not in status.message for secret in SECRETS)
+
+
 async def test_a_rejected_token_is_a_failed_status_without_secrets(
     adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], caplog: pytest.LogCaptureFixture
 ) -> None:
