@@ -286,6 +286,10 @@ class LiveSession:
                 prepared = await prepare_day(self.adapter, prep_cfg, d, store=store)
         finally:
             store.close()
+        if not prepared.universe and self.cfg.app.market.kind == "forex":
+            # every configured pair is missing at the broker (wrong names?): never cache an empty day
+            detail = "; ".join(w for w in prepared.warnings if w.startswith("symbols not offered"))
+            raise AdapterError(f"no forex pairs available: {detail or 'no configured symbol matched'}")
         failed = sum(1 for w in prepared.warnings if w.startswith("history_fetch_failed:"))
         if prepared.universe and failed * 2 > len(prepared.instrument_keys):
             raise AdapterError(
