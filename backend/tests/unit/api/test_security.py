@@ -185,3 +185,18 @@ def test_published_non_loopback_port_requires_lan_mode(monkeypatch: pytest.Monke
     check_bind("0.0.0.0", ServerConfig(behind_proxy=True))
     monkeypatch.delenv("OMF_PUBLISHED_BIND")
     check_bind("0.0.0.0", ServerConfig(behind_proxy=True))  # not in Docker compose: unchanged
+
+
+def test_installing_log_redaction_keeps_httpx_request_urls_out_of_info_logs() -> None:
+    import logging
+
+    from omf.api.security import install_log_redaction
+
+    httpx_log = logging.getLogger("httpx")
+    before = httpx_log.level
+    httpx_log.setLevel(logging.INFO)
+    try:
+        install_log_redaction([])
+        assert not httpx_log.isEnabledFor(logging.INFO)  # cTrader's token URL carries the secret
+    finally:
+        httpx_log.setLevel(before)

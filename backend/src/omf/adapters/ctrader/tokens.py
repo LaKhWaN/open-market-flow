@@ -14,7 +14,12 @@ from pathlib import Path
 
 from pydantic import SecretStr
 
+from omf.config.loader import LoadedConfig
 from omf.timeutil import ensure_ist
+
+
+def ctrader_token_store(cfg: LoadedConfig) -> CTraderTokenStore:
+    return CTraderTokenStore(cfg.resolve_path(cfg.app.paths.data_dir) / "ctrader_tokens.json")
 
 
 class CTraderTokenStoreError(Exception):

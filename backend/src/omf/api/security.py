@@ -132,6 +132,9 @@ _INSTALLED: SecretRedactor | None = None
 def install_log_redaction(initial: Iterable[str | SecretStr | None]) -> SecretRedactor:
     """Process-wide: every LogRecord created from now on has its message and traceback redacted."""
     global _INSTALLED
+    logging.getLogger("httpx").setLevel(
+        logging.WARNING
+    )  # its INFO line carries the cTrader token URL (secrets)
     if _INSTALLED is None:
         redactor = SecretRedactor()
         previous = logging.getLogRecordFactory()

@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 import respx
+from pydantic import SecretStr
 
 from omf.adapters.base import AdapterError, AuthStatus, ConnectionEvent, FeedEvent
 from omf.adapters.ctrader.adapter import CTraderAdapter
@@ -642,3 +643,36 @@ async def test_a_server_side_disconnect_event_ends_the_stream_and_a_new_stream_r
         await server.push_spot(1, 108543, 108547, 1)
         tick = await again.next()
         assert isinstance(tick, Tick) and tick.ltp == 1.08545
+
+
+# -- config wiring ------------------------------------------------------------------------------
+
+
+async def test_missing_client_credentials_are_a_failed_status_not_a_crash(tmp_path: Path) -> None:
+    adapter = CTraderAdapter(
+        client_id="",
+        client_secret=SecretStr(""),
+        store=_store(tmp_path),
+        clock=ManualClock(NOW),
+        environment="demo",
+        symbols=["EURUSD"],
+    )
+    assert await adapter.ensure_auth() == AuthStatus(
+        False, "none", None, "Set CTRADER_CLIENT_ID and CTRADER_CLIENT_SECRET in .env"
+    )
+    await adapter.aclose()
+
+
+@respx.mock
+async def test_refreshed_tokens_are_handed_to_the_on_new_token_hook(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]],
+) -> None:
+    adapter, server = adapter_and_server(expires_in=timedelta(hours=1), account_id=1)
+    server.access_tokens = {"new-access"}
+    respx.get(TOKEN_URL).mock(return_value=_token_ok())
+    seen: list[str] = []
+    adapter.on_new_token = lambda token: seen.extend(
+        [token.access_token.get_secret_value(), token.refresh_token.get_secret_value()]
+    )
+    await adapter.ensure_auth()
+    assert seen == ["new-access", "new-refresh"]

@@ -1,7 +1,7 @@
 """CTraderAdapter: read-only market data from a cTrader account over the Spotware Open API (spot ticks,
 M1/D1 bars). It never sends a trading message: the connection allowlists read-only request types.
 
-`from_config` is added with the cTrader settings in Plan 09 Task 9; until then build it with the constructor.
+`from_config` builds it from app.yaml and the CTRADER_* environment settings.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
@@ -24,7 +24,13 @@ from omf.adapters.ctrader.auth import refresh_token
 from omf.adapters.ctrader.connection import CTraderConnection
 from omf.adapters.ctrader.proto import OpenApiMessages_pb2 as m
 from omf.adapters.ctrader.proto import OpenApiModelMessages_pb2 as mm
-from omf.adapters.ctrader.tokens import CTraderToken, CTraderTokenStore, CTraderTokenStoreError
+from omf.adapters.ctrader.tokens import (
+    CTraderToken,
+    CTraderTokenStore,
+    CTraderTokenStoreError,
+    ctrader_token_store,
+)
+from omf.config.loader import EnvSettings, LoadedConfig
 from omf.market_calendar.clock import Clock
 from omf.models import Candle, Instrument, Interval, Tick
 from omf.timeutil import FX, at, from_epoch_ms
@@ -74,10 +80,25 @@ class CTraderAdapter:
         self._account_id: int | None = None
         self._ids: dict[str, int] = {}  # instrument key -> symbolId
         self._digits: dict[int, int] = {}
+        self.on_new_token: Callable[[CTraderToken], None] | None = None  # e.g. feeds the log redactor
+
+    @classmethod
+    def from_config(cls, cfg: LoadedConfig, env: EnvSettings, clock: Clock) -> CTraderAdapter:
+        """Never raises for missing credentials: `ensure_auth` reports them, so the API still boots."""
+        return cls(
+            client_id=env.ctrader_client_id or "",
+            client_secret=env.ctrader_client_secret or SecretStr(""),
+            store=ctrader_token_store(cfg),
+            clock=clock,
+            environment=cfg.app.broker.environment,
+            symbols=cfg.app.market.symbols,
+        )
 
     # -- auth -------------------------------------------------------------------------------------
 
     async def ensure_auth(self) -> AuthStatus:
+        if not self._client_id or not self._client_secret.get_secret_value():
+            return AuthStatus(False, "none", None, "Set CTRADER_CLIENT_ID and CTRADER_CLIENT_SECRET in .env")
         try:
             token = await self._token()
             if token is None:
@@ -105,6 +126,8 @@ class CTraderAdapter:
                     now=self._clock.now(),
                 )
                 self._store.save(token)  # before anything else: the old pair is already dead
+                if self.on_new_token is not None:
+                    self.on_new_token(token)
             return token
 
     async def _open_session(self, token: CTraderToken) -> tuple[CTraderConnection, int]:

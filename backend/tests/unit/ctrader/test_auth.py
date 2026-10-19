@@ -1,5 +1,4 @@
 import json
-import logging
 import stat
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -151,7 +150,3 @@ def test_corrupted_file_raises_without_secrets(tmp_path: Path, content: str) -> 
     with pytest.raises(CTraderTokenStoreError) as err:
         CTraderTokenStore(path).load()
     assert ACCESS not in str(err.value) and REFRESH not in str(err.value)
-
-
-def test_httpx_request_urls_are_not_logged_at_info() -> None:
-    assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)

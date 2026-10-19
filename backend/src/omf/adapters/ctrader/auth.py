@@ -1,13 +1,12 @@
 """cTrader (Spotware) OAuth: authorize URL, code exchange and refresh.
 
 Spotware's token endpoint is a GET with the code, secret and tokens in the query string, so this module
-never logs or formats a URL, and no AdapterError message carries one. httpx logs every request URL at INFO,
-so its logger is held at WARNING here.
+never logs or formats a URL, and no AdapterError message carries one. httpx logs every request URL at INFO;
+`install_log_redaction` (API startup) holds its logger at WARNING.
 """
 
 from __future__ import annotations
 
-import logging
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -22,8 +21,6 @@ from omf.timeutil import ensure_ist
 
 AUTH_URL = "https://id.ctrader.com/my/settings/openapi/grantingaccess/"
 TOKEN_URL = "https://openapi.ctrader.com/apps/token"
-
-logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO line would put the token URL in logs
 
 
 def authorize_url(client_id: str, redirect_uri: str, state: str) -> str:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -19,8 +20,16 @@ SourceQ = Annotated[Source, Query()]
 NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}}
 
 
+BROKER_STATUS_TIMEOUT = 10.0  # cTrader's ensure_auth opens a socket; the status poll must never hang
+
+
 async def broker_status(services: AppServices) -> AuthStatusOut:
-    status = await services.adapter.ensure_auth()
+    try:
+        status = await asyncio.wait_for(services.adapter.ensure_auth(), BROKER_STATUS_TIMEOUT)
+    except TimeoutError:
+        return AuthStatusOut(
+            ok=False, method="none", expires_at=None, message="The broker did not answer in time"
+        )
     return AuthStatusOut(
         ok=status.ok, method=status.method, expires_at=status.expires_at, message=status.message
     )

@@ -2,6 +2,9 @@ import shutil
 from datetime import date, time
 from pathlib import Path
 
+from pydantic import SecretStr
+
+from omf.adapters.ctrader.adapter import CTraderAdapter
 from omf.adapters.factory import build_adapter
 from omf.adapters.fake import FakeAdapter
 from omf.adapters.upstox.adapter import UpstoxAdapter
@@ -25,3 +28,13 @@ def test_fake_and_upstox(tmp_path: Path) -> None:
     adapter = build_adapter(cfg, upstox_env, clock)
     assert isinstance(adapter, UpstoxAdapter)
     assert adapter.tokens.store.path == (tmp_path / "var" / "tokens.json").resolve()
+
+
+def test_ctrader_is_built_from_the_forex_profile(tmp_path: Path) -> None:
+    shutil.copytree(repo_root() / "config" / "forex", tmp_path / "config" / "forex")
+    env = EnvSettings(_env_file=None, ctrader_client_id="id", ctrader_client_secret=SecretStr("s"))  # type: ignore[call-arg]
+    cfg = load_config(tmp_path / "config" / "forex", env=env)
+    adapter = build_adapter(cfg, env, ManualClock(at(date(2026, 1, 5), time(8, 0))))
+    assert isinstance(adapter, CTraderAdapter)
+    assert adapter._store.path == (tmp_path / "var" / "forex" / "ctrader_tokens.json").resolve()
+    assert adapter._environment == "demo" and adapter._symbols == list(cfg.app.market.symbols)

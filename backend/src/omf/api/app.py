@@ -16,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 
 from omf import __version__
 from omf.adapters.base import MarketDataAdapter
+from omf.adapters.ctrader.adapter import CTraderAdapter
+from omf.adapters.ctrader.tokens import CTraderToken, CTraderTokenStoreError, ctrader_token_store
 from omf.adapters.upstox.token_store import TokenStoreError
 from omf.api import routes_broker, routes_market, routes_meta, routes_replay, sse
 from omf.api.deps import AppServices
@@ -63,9 +65,27 @@ def create_app(
     stored: list[str] = []
     with contextlib.suppress(TokenStoreError, OSError):
         stored = [t.token.get_secret_value() for t in token_store_for(loaded).load().values()]
+    with contextlib.suppress(CTraderTokenStoreError, OSError):
+        ct = ctrader_token_store(loaded).load()
+        if ct is not None:
+            stored += [ct.access_token.get_secret_value(), ct.refresh_token.get_secret_value()]
     services.redactor = install_log_redaction(
-        [env.upstox_api_secret, env.upstox_analytics_token, env.omf_lan_password, *stored]
+        [
+            env.upstox_api_secret,
+            env.upstox_analytics_token,
+            env.omf_lan_password,
+            env.ctrader_client_secret,
+            *stored,
+        ]
     )
+    if isinstance(live.adapter, CTraderAdapter):  # a refresh mints a new pair the logs must never show
+        redactor = services.redactor
+
+        def remember(token: CTraderToken) -> None:
+            redactor.add(token.access_token)
+            redactor.add(token.refresh_token)
+
+        live.adapter.on_new_token = remember
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

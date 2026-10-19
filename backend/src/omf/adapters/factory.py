@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from omf.adapters.base import MarketDataAdapter
+from omf.adapters.ctrader.adapter import CTraderAdapter
 from omf.adapters.fake import FakeAdapter
 from omf.adapters.upstox.adapter import UpstoxAdapter
 from omf.config.loader import EnvSettings, LoadedConfig
@@ -19,4 +20,8 @@ def build_adapter(
             session_close=cfg.app.session.close,
             realtime=fake_realtime,
         )
+    if (
+        cfg.app.broker.name == "ctrader"
+    ):  # fake_realtime only applies to the fake broker, so it is ignored here
+        return CTraderAdapter.from_config(cfg, env, clock)
     return UpstoxAdapter.from_config(cfg, env, clock)
