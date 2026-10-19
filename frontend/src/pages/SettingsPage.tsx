@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { AuthStatusOut } from "../api/types";
 import { ScoringEditor } from "../features/scoring/ScoringEditor";
-import { fmtDateIST, fmtTimeIST } from "../lib/format";
+import { displayProfile, fmtDateIST, fmtTimeIST, tzLabel } from "../lib/format";
 
 const METHOD_TEXT: Record<AuthStatusOut["method"], string> = {
   analytics_token: "Analytics token",
@@ -18,6 +18,7 @@ function errorText(err: unknown): string {
 }
 
 function BrokerSection() {
+  const ctrader = displayProfile().broker === "ctrader";
   const [status, setStatus] = useState<AuthStatusOut | null>(null);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,12 +65,12 @@ function BrokerSection() {
       {status ? (
         <div className="text-sm">
           <p className={status.ok ? "text-emerald-300" : "text-amber-300"}>
-            {status.ok ? `Connected · ${METHOD_TEXT[status.method]}` : "Not connected"}
+            {status.ok ? (ctrader ? "Connected" : `Connected · ${METHOD_TEXT[status.method]}`) : "Not connected"}
           </p>
           <p className="text-slate-400">{status.message}</p>
           {status.expires_at && (
             <p className="text-slate-400">
-              Valid until {fmtDateIST(status.expires_at)} {fmtTimeIST(status.expires_at)} IST
+              Valid until {fmtDateIST(status.expires_at)} {fmtTimeIST(status.expires_at)} {tzLabel()}
             </p>
           )}
         </div>
@@ -82,42 +83,55 @@ function BrokerSection() {
         </p>
       )}
 
-      <form onSubmit={save} className="space-y-2">
-        <label htmlFor="analytics-token" className="block text-sm font-medium">
-          Upstox analytics token
-        </label>
-        <p className="text-xs text-slate-400">
-          Generate it in Upstox Developer Apps → Analytics. It is read-only, lasts about a year and avoids the daily login.
-          It is sent only to this app's backend, which keeps it on this machine and uses it ahead of the token in .env.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <input
-            id="analytics-token"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={token}
-            onChange={(e) => setToken(e.currentTarget.value)}
-            className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={busy || token.trim() === ""}
-            className="rounded border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800 disabled:opacity-40"
-          >
-            Save token
-          </button>
+      {ctrader ? (
+        <div className="space-y-1 text-sm">
+          <a href="/api/broker/login" className="inline-block rounded border border-slate-700 px-3 py-1 hover:bg-slate-800">
+            Log in with cTrader
+          </a>
+          <p className="text-xs text-slate-400">
+            Opens cTrader to grant read-only access to your account. The login is renewed automatically.
+          </p>
         </div>
-      </form>
+      ) : (
+        <>
+        <form onSubmit={save} className="space-y-2">
+          <label htmlFor="analytics-token" className="block text-sm font-medium">
+            Upstox analytics token
+          </label>
+          <p className="text-xs text-slate-400">
+            Generate it in Upstox Developer Apps → Analytics. It is read-only, lasts about a year and avoids the daily login.
+            It is sent only to this app's backend, which keeps it on this machine and uses it ahead of the token in .env.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              id="analytics-token"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              value={token}
+              onChange={(e) => setToken(e.currentTarget.value)}
+              className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={busy || token.trim() === ""}
+              className="rounded border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800 disabled:opacity-40"
+            >
+              Save token
+            </button>
+          </div>
+        </form>
 
-      <div className="space-y-1 border-t border-slate-800 pt-3 text-sm">
-        <a href="/api/broker/login" className="inline-block rounded border border-slate-700 px-3 py-1 hover:bg-slate-800">
-          Log in with Upstox
-        </a>
-        <p className="text-xs text-slate-400">
-          Daily login: use it only without an analytics token. Its token expires at 03:30 IST the next day.
-        </p>
-      </div>
+        <div className="space-y-1 border-t border-slate-800 pt-3 text-sm">
+          <a href="/api/broker/login" className="inline-block rounded border border-slate-700 px-3 py-1 hover:bg-slate-800">
+            Log in with Upstox
+          </a>
+          <p className="text-xs text-slate-400">
+            Daily login: use it only without an analytics token. Its token expires at 03:30 IST the next day.
+          </p>
+        </div>
+        </>
+      )}
     </section>
   );
 }

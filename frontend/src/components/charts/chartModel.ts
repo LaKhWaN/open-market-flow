@@ -1,13 +1,12 @@
 import { LineStyle, type CandlestickData, type LineData, type UTCTimestamp } from "lightweight-charts";
 import type { CandleOut, Side, StockDetail } from "../../api/types";
 import { COLORS } from "../../lib/colors";
-import { fmtPrice } from "../../lib/format";
+import { displayOffsetSeconds, fmtPrice } from "../../lib/format";
 
-/** Lightweight Charts renders timestamps as UTC; shifting by +05:30 makes the axis read IST wall-clock. */
-export const IST_OFFSET_SECONDS = 19800;
-
+/** Lightweight Charts renders timestamps as UTC; shifting by the display zone's offset at that instant makes the axis read local wall-clock (DST-aware). */
 export function toChartTime(iso: string): UTCTimestamp {
-  return (Math.floor(Date.parse(iso) / 1000) + IST_OFFSET_SECONDS) as UTCTimestamp;
+  const seconds = Math.floor(Date.parse(iso) / 1000);
+  return (seconds + displayOffsetSeconds(seconds)) as UTCTimestamp;
 }
 
 export function candleSeriesData(candles: CandleOut[]): CandlestickData<UTCTimestamp>[] {

@@ -180,6 +180,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market */
+        get: operations["market_api_market_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/methodology": {
         parameters: {
             query?: never;
@@ -676,6 +693,26 @@ export interface components {
             signed_strength: number | null;
             /** Symbol */
             symbol: string;
+        };
+        /** MarketOut */
+        MarketOut: {
+            /** Broker */
+            broker: string;
+            /** Currency Symbol */
+            currency_symbol: string;
+            /** Display Timezone */
+            display_timezone: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "nse" | "forex";
+            /** Price Digits */
+            price_digits: number;
+            /** Session Minutes */
+            session_minutes: number;
+            /** Session Open Display */
+            session_open_display: string;
         };
         /** MarketSnapshot */
         MarketSnapshot: {
@@ -1662,6 +1699,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_api_market_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOut"];
                 };
             };
         };

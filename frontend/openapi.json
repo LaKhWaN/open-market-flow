@@ -988,6 +988,53 @@
         "title": "MapPoint",
         "type": "object"
       },
+      "MarketOut": {
+        "properties": {
+          "broker": {
+            "title": "Broker",
+            "type": "string"
+          },
+          "currency_symbol": {
+            "title": "Currency Symbol",
+            "type": "string"
+          },
+          "display_timezone": {
+            "title": "Display Timezone",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "nse",
+              "forex"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_digits": {
+            "title": "Price Digits",
+            "type": "integer"
+          },
+          "session_minutes": {
+            "title": "Session Minutes",
+            "type": "integer"
+          },
+          "session_open_display": {
+            "title": "Session Open Display",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "broker",
+          "price_digits",
+          "display_timezone",
+          "session_open_display",
+          "session_minutes",
+          "currency_symbol"
+        ],
+        "title": "MarketOut",
+        "type": "object"
+      },
       "MarketSnapshot": {
         "properties": {
           "as_of": {
@@ -3266,6 +3313,27 @@
         "summary": "Update",
         "tags": [
           "journal"
+        ]
+      }
+    },
+    "/api/market": {
+      "get": {
+        "operationId": "market_api_market_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Market",
+        "tags": [
+          "meta"
         ]
       }
     },

@@ -1,5 +1,5 @@
 import { extraLevels } from "./fromApi";
-import { SESSION_MINUTES } from "./session";
+import { axisTicks, sessionMinutes } from "./session";
 import { usePalette, dirColor, dirMid, dirSoft, fmtPrice, minuteLabel } from "./theme";
 import type { FlowStock } from "./types";
 
@@ -52,7 +52,7 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
   const hi = Math.max(...known);
   const pad = (hi - lo || hi * 0.01 || 1) * 0.06;
   const y = (p: number) => 3 + ((hi + pad - p) / (hi - lo + 2 * pad || 1)) * (plotH - 6);
-  const x = (t: number) => (t / SESSION_MINUTES) * plotW;
+  const x = (t: number) => (t / sessionMinutes()) * plotW;
   const color = dirColor(C, stock.direction);
   const lastT = Math.max(stock.path.length - 1, 0);
 
@@ -61,7 +61,7 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
   const area = line && firstT >= 0 ? `${line}L${x(lastT)},${plotH}L${x(firstT)},${plotH}Z` : "";
   const vwap = stock.vwap.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
   const zoneStart = Math.round(lastT * 0.35);
-  const cw = Math.max(1, (plotW / (SESSION_MINUTES / 5)) * 0.6);
+  const cw = Math.max(1, (plotW / (sessionMinutes() / 5)) * 0.6);
   const drawCandles = candles && stock.candles.length > 0;
 
   const levels = [
@@ -156,7 +156,7 @@ export function MiniChart({ stock, width, height, labels = true, axis = false, c
       )}
       {axis && (
         <g fontSize={fontSize - 1} fill={C.muted}>
-          {[45, 105, 165, 225, 285, 345].map((t) => (
+          {axisTicks().map((t) => (
             <text key={t} x={x(t)} y={height - 2} textAnchor="middle">
               {minuteLabel(t)}
             </text>

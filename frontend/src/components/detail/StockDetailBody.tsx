@@ -1,6 +1,6 @@
 import type { StockDetail } from "../../api/types";
 import { cx } from "../../lib/cx";
-import { fmtTimeIST } from "../../lib/format";
+import { fmtTimeIST, tzLabel } from "../../lib/format";
 import { DIRECTION_META } from "../../lib/labels";
 import { ChartLegend } from "../charts/ChartLegend";
 import { StockChart } from "../charts/StockChart";
@@ -106,7 +106,7 @@ export function StockDetailBody({ detail, interval, onInterval, freshness }: Pro
       </section>
 
       <p className="text-xs text-slate-500">
-        Data as of {fmtTimeIST(detail.as_of)} IST · {freshness}
+        Data as of {fmtTimeIST(detail.as_of)} {tzLabel()} · {freshness}
       </p>
     </div>
   );

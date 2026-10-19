@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { echartsInstances } from "./echartsMock";
 import { lwcCharts } from "./lwcMock";
+import { resetDisplay } from "../lib/format";
 
 // jsdom has no canvas: every component imports ECharts through components/charts/echarts, which we stub.
 vi.mock("lightweight-charts", async () => (await import("./lwcMock")).createLwcMock());
@@ -10,6 +11,7 @@ vi.mock("../components/charts/echarts", async () => (await import("./echartsMock
 
 afterEach(() => {
   cleanup();
+  resetDisplay();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();

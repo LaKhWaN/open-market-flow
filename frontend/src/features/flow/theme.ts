@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { displayProfile, fmtPrice } from "../../lib/format";
 import type { Direction } from "./types";
 
 export const LIGHT = {
@@ -56,15 +57,15 @@ export const dirMid = (C: Palette, d: Direction) => pick(d, C.bullMid, C.bearMid
 export const MONO = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
 export const DISPLAY = '"DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", sans-serif';
 
-const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 type Num = number | null | undefined;
 const DASH = "—";
-export const fmtPrice = (v: Num) => (v == null ? DASH : inr.format(v));
+export { fmtPrice };
 export const fmtPct = (v: Num) => (v == null ? DASH : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
-export const fmtSigned = (v: Num) => (v == null ? DASH : `${v >= 0 ? "+" : ""}${inr.format(v)}`);
+export const fmtSigned = (v: Num) => (v == null ? DASH : `${v >= 0 ? "+" : ""}${fmtPrice(v)}`);
 export const rankLabel = (r: number) => String(r).padStart(2, "0");
 export const minuteLabel = (t: number) => {
-  const m = 9 * 60 + 15 + t;
+  const [h = 0, min = 0] = displayProfile().session_open_display.split(":").map(Number);
+  const m = (h * 60 + min + t) % (24 * 60);
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 export const initials = (symbol: string) => symbol.replace(/[^A-Z]/g, "").slice(0, 2) || symbol.slice(0, 2);

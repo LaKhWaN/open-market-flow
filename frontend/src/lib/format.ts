@@ -1,16 +1,68 @@
-const IST = "Asia/Kolkata";
+import type { MarketOut } from "../api/types";
+
 const DASH = "—";
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const timeSecFmt = new Intl.DateTimeFormat("en-GB", {
-  timeZone: IST,
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
-const dateFmt = new Intl.DateTimeFormat("en-GB", { timeZone: IST, day: "numeric", month: "short", year: "numeric" });
-const priceFmt = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NSE_PROFILE: MarketOut = {
+  kind: "nse",
+  broker: "upstox",
+  price_digits: 2,
+  display_timezone: "Asia/Kolkata",
+  session_open_display: "09:15",
+  session_minutes: 375,
+  currency_symbol: "₹",
+};
+
+// One place for every market-dependent display rule. NSE until configureDisplay() is given /api/market.
+let profile: MarketOut = NSE_PROFILE;
+let timeFmt: Intl.DateTimeFormat;
+let timeSecFmt: Intl.DateTimeFormat;
+let dateFmt: Intl.DateTimeFormat;
+let dayKeyFmt: Intl.DateTimeFormat;
+let offsetFmt: Intl.DateTimeFormat;
+let priceFmt: Intl.NumberFormat;
+
+export function configureDisplay(m: MarketOut): void {
+  profile = m;
+  const timeZone = m.display_timezone;
+  timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  timeSecFmt = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  dateFmt = new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short", year: "numeric" });
+  dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone });
+  offsetFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
+  priceFmt = new Intl.NumberFormat(m.kind === "nse" ? "en-IN" : "en-US", {
+    minimumFractionDigits: m.price_digits,
+    maximumFractionDigits: m.price_digits,
+  });
+}
+
+export const resetDisplay = (): void => configureDisplay(NSE_PROFILE);
+export const displayProfile = (): MarketOut => profile;
+export const currencySymbol = (): string => profile.currency_symbol;
+/** Short zone name for labels after a clock time. */
+export const tzLabel = (): string => (profile.display_timezone === "Asia/Kolkata" ? "IST" : profile.display_timezone === "America/New_York" ? "ET" : profile.display_timezone);
+resetDisplay();
+
+/** Display-timezone UTC offset (seconds) at an instant; follows DST, unlike a fixed constant. */
+export function displayOffsetSeconds(epochSeconds: number): number {
+  const p: Record<string, number> = {};
+  for (const part of offsetFmt.formatToParts(new Date(epochSeconds * 1000))) {
+    if (part.type !== "literal") p[part.type] = Number(part.value);
+  }
+  const wall = Date.UTC(p.year ?? 0, (p.month ?? 1) - 1, p.day, p.hour, p.minute, p.second) / 1000;
+  return wall - Math.floor(epochSeconds);
+}
+
+/** Today's calendar date ("YYYY-MM-DD") in the display timezone. */
+export const todayInDisplayTz = (): string => dayKeyFmt.format(new Date());
 
 function round(v: number, digits: number): number {
   const f = 10 ** digits;
@@ -43,10 +95,10 @@ export function fmtTimeIST(iso: string | null | undefined, withSeconds = false):
   return (withSeconds ? timeSecFmt : timeFmt).format(d);
 }
 
-/** Accepts "YYYY-MM-DD" (treated as that calendar day) or a full ISO datetime (converted to IST). */
+/** Accepts "YYYY-MM-DD" (treated as that calendar day) or a full ISO datetime (converted to the display time zone). */
 export function fmtDateIST(value: string | null | undefined): string {
   if (!value) return DASH;
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+05:30`) : new Date(value);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
   if (Number.isNaN(d.getTime())) return DASH;
   return dateFmt.format(d);
 }

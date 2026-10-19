@@ -66,6 +66,29 @@ describe("SettingsPage", () => {
     expect(link).toHaveAttribute("href", "/api/broker/login");
   });
 
+  it("shows the cTrader login when the broker is ctrader", async () => {
+    renderApp("/settings", {
+      ...defaultRoutes(),
+      "/api/market": {
+        kind: "forex",
+        broker: "ctrader",
+        price_digits: 5,
+        display_timezone: "America/New_York",
+        session_open_display: "17:00",
+        session_minutes: 1439,
+        currency_symbol: "",
+      },
+      "/api/broker/status": { ok: true, method: "access_token", expires_at: null, message: "cTrader demo account 123" },
+    });
+    const link = await screen.findByRole("link", { name: "Log in with cTrader" });
+    expect(link).toHaveAttribute("href", "/api/broker/login");
+    const broker = screen.getByRole("region", { name: "Broker connection" });
+    await waitFor(() => expect(broker).toHaveTextContent("cTrader demo account 123"));
+    expect(broker).toHaveTextContent("Connected");
+    expect(screen.queryByLabelText("Upstox analytics token")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Log in with Upstox" })).not.toBeInTheDocument();
+  });
+
   it("hosts the scoring parameter editor", async () => {
     renderApp("/settings");
     expect(await screen.findByRole("region", { name: "Scoring parameters" })).toBeInTheDocument();

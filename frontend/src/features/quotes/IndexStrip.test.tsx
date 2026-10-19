@@ -26,6 +26,11 @@ describe("IndexStrip", () => {
     expect(strip).toHaveTextContent("A/D 140 / 70");
   });
 
+  it("renders nothing when the market has no indices", () => {
+    const { container } = render(<IndexStrip quotes={{ ...QUOTES, indices: [] }} breadth={{ up: 1, down: 1, bullish: 1, bearish: 1 }} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders nothing useful without quotes but still shows mood from breadth", () => {
     render(<IndexStrip quotes={null} breadth={{ up: 50, down: 150, bullish: 40, bearish: 110 }} />);
     expect(screen.getByRole("group", { name: "Market" })).toHaveTextContent("BEARISH");

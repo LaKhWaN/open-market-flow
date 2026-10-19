@@ -3,6 +3,7 @@ import type { CardSlot } from "./layout";
 import { MiniChart, RangeBar, VolumeProfile } from "./MiniChart";
 import { sectorLabel, usePalette, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtSigned, initials, rankLabel } from "./theme";
 import type { FlowStock } from "./types";
+import { currencySymbol } from "../../lib/format";
 
 interface Props {
   stock: FlowStock;
@@ -220,7 +221,7 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
           </div>
           <div style={{ fontFamily: DISPLAY, fontWeight: 700, color, fontSize: pctSize, lineHeight: 1, letterSpacing: -0.5 }}>{fmtPct(stock.pct)}</div>
           <div style={{ fontSize: 10, fontVariantNumeric: "tabular-nums", display: "flex", gap: 6, alignItems: "baseline" }}>
-            <span style={{ fontWeight: 600 }}>{`₹${fmtPrice(stock.price)}`}</span>
+            <span style={{ fontWeight: 600 }}>{`${currencySymbol()}${fmtPrice(stock.price)}`}</span>
             <span style={{ color: C.muted }}>{fmtSigned(stock.change)}</span>
             {stock.percentile != null && (
               <span style={{ border: `1px solid ${C.grid}`, padding: "0 3px", fontSize: 8 }}>{`P${stock.percentile.toFixed(1)}`}</span>

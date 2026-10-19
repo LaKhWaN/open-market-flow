@@ -2,9 +2,8 @@
 import type { Buildup, Candle, FlowMarket, FlowStock, ProfileBin, SectorFlow } from "./types";
 import { MOCK_UNIVERSE } from "./universe";
 
-import { SESSION_MINUTES } from "./session";
+import { sessionMinutes } from "./session";
 
-export { SESSION_MINUTES };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -42,7 +41,7 @@ interface Draft extends Omit<FlowStock, "direction" | "rank" | "score" | "percen
 }
 
 function makeStock(symbol: string, sector: string, sectorBias: number, rand: () => number, normal: () => number): Draft {
-  const n = SESSION_MINUTES;
+  const n = sessionMinutes();
   const prevClose = tick(Math.exp(Math.log(40) + rand() * (Math.log(9000) - Math.log(40))));
   const gap = normal() * 0.5;
   const final = clamp(sectorBias + normal() * 1.7, -6.5, 8);
@@ -180,7 +179,7 @@ export function generateMockMarket(seed = 20261014): FlowMarket {
 
   return {
     asOf: "15:30",
-    minutes: SESSION_MINUTES,
+    minutes: sessionMinutes(),
     stocks: [...bullish, ...[...bearish].reverse()],
     bullish: bullish.slice(0, 20),
     bearish: bearish.slice(0, 20),

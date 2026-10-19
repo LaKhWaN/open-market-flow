@@ -2,11 +2,11 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiError, getJson } from "../../api/client";
 import type { JournalOut, JournalTrade, JournalTradeIn } from "../../api/types";
 import { cx } from "../../lib/cx";
+import { todayInDisplayTz } from "../../lib/format";
 import { monthGrid, shiftMonth } from "./calendar";
 
 const money = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
 async function send(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<void> {
   const res = await fetch(path, {
@@ -63,7 +63,7 @@ const fromDraft = (d: Draft): JournalTradeIn => ({
 });
 
 /** `/journal`: your own trades, kept on this machine, with P&L by trade and a monthly calendar. */
-export function JournalPage({ today = todayIST() }: { today?: string }) {
+export function JournalPage({ today = todayInDisplayTz() }: { today?: string }) {
   const [filters, setFilters] = useState({ tag: "", from: "", to: "" });
   const [data, setData] = useState<JournalOut | null>(null);
   const [error, setError] = useState<string | null>(null);

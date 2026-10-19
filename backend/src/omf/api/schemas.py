@@ -29,6 +29,16 @@ class AuthStatusOut(_Out):
     message: str
 
 
+class MarketOut(_Out):
+    kind: Literal["nse", "forex"]
+    broker: str
+    price_digits: int
+    display_timezone: str
+    session_open_display: str  # "HH:MM" of the session open in display_timezone
+    session_minutes: int
+    currency_symbol: str
+
+
 class StatusOut(_Out):
     source: Source
     freshness: Freshness

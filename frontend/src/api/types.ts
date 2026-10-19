@@ -29,6 +29,7 @@ export type StatusOut = Schemas["StatusOut"];
 export type UniverseOut = Schemas["UniverseOut"];
 export type ReplaySessionOut = Schemas["RecordingSessionOut"];
 export type MethodologyOut = Schemas["MethodologyOut"];
+export type MarketOut = Schemas["MarketOut"];
 
 export type Source = "live" | "replay";
 export type Direction = MapPoint["direction"];

@@ -4,6 +4,7 @@ import { MiniChart } from "../flow/MiniChart";
 import { Dots, RankTag } from "../flow/StockCard";
 import { DISPLAY, dirColor, dirSoft, fmtPct, fmtPrice, sectorLabel, usePalette } from "../flow/theme";
 import type { FlowMarket, FlowStock } from "../flow/types";
+import { currencySymbol, tzLabel } from "../../lib/format";
 
 export type StatusTone = "bull" | "amber" | "muted";
 
@@ -43,7 +44,7 @@ export function HomeView({ market, status, onOpen }: Props) {
           <span style={{ background: toneColor, color: C.onInk, padding: "2px 8px", borderRadius: 3, fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>
             {status.text}
           </span>
-          <span style={{ color: C.muted, fontSize: 12 }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>
+          <span style={{ color: C.muted, fontSize: 12 }}>{`as of ${market.asOf} ${tzLabel()} · ${market.stocks.length} F&O stocks`}</span>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
           {counts.map((c) => (
@@ -168,7 +169,7 @@ function TopCard({ stock, onOpen }: { stock: FlowStock; onOpen: (symbol: string)
           <span style={{ display: "block", fontSize: 10, color: C.muted, marginTop: 2 }}>{`${stock.name} · ${sectorLabel(stock.sector)}`}</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
             <span style={{ fontFamily: DISPLAY, fontSize: 26, color, lineHeight: 1 }}>{fmtPct(stock.pct)}</span>
-            <span style={{ fontSize: 11 }}>{`₹${fmtPrice(stock.price)}`}</span>
+            <span style={{ fontSize: 11 }}>{`${currencySymbol()}${fmtPrice(stock.price)}`}</span>
           </span>
           <span style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, fontSize: 9, letterSpacing: 0.6 }}>
             {stock.buildup && <span style={{ color, fontWeight: 700 }}>{stock.buildup}</span>}

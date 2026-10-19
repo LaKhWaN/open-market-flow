@@ -5,7 +5,7 @@ import { DARK, LIGHT, PaletteContext } from "../../features/flow/theme";
 import { IndexStrip } from "../../features/quotes/IndexStrip";
 import type { MarketSnapshot, StatusOut } from "../../api/types";
 import { cx } from "../../lib/cx";
-import { fmtTimeIST } from "../../lib/format";
+import { fmtTimeIST, tzLabel } from "../../lib/format";
 import { useStream } from "../../stream/StreamContext";
 import type { Connection } from "../../stream/useSnapshotStream";
 import { Disclaimer } from "./Disclaimer";
@@ -25,7 +25,7 @@ const LINKS = [
 // eslint-disable-next-line react-refresh/only-export-components
 export function asOfText(snapshot: MarketSnapshot | null, status: StatusOut | null, connection: Connection): string {
   const asOf = snapshot?.as_of ?? status?.as_of ?? null;
-  const parts = [asOf ? `As of ${fmtTimeIST(asOf)} IST` : "Waiting for data"];
+  const parts = [asOf ? `As of ${fmtTimeIST(asOf)} ${tzLabel()}` : "Waiting for data"];
   if (status?.source === "live" && status.last_tick_at) parts.push(`last tick ${fmtTimeIST(status.last_tick_at, true)}`);
   if (connection === "polling") parts.push("reconnecting");
   return parts.join(" · ");

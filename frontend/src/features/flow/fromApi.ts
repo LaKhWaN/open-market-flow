@@ -1,5 +1,6 @@
 // Maps the backend's minute (snapshot + flow, plus stock detail where loaded) onto the board's view model.
 import type { BoardRow, FlowSnapshot, MarketSnapshot, OiLabel, StockDetail } from "../../api/types";
+import { fmtTimeIST } from "../../lib/format";
 import type { Buildup, Direction, FlowMarket, FlowStock, LiquidityMark, SectorFlow } from "./types";
 
 const BUILDUP: Record<OiLabel, Buildup | null> = {
@@ -10,7 +11,6 @@ const BUILDUP: Record<OiLabel, Buildup | null> = {
   no_clear_signal: null,
 };
 
-const ist = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
 
 const minutesFrom = (open: string, ts: string) => Math.round((Date.parse(ts) - Date.parse(open)) / 60000);
 
@@ -90,7 +90,7 @@ export function toFlowMarket(snap: MarketSnapshot, flow: FlowSnapshot, details: 
   const choppy = stocks.filter((s) => s.direction === "neutral" && s.pct != null).sort((a, b) => Math.abs(b.pct ?? 0) - Math.abs(a.pct ?? 0));
 
   return {
-    asOf: ist.format(new Date(snap.as_of)),
+    asOf: fmtTimeIST(snap.as_of),
     minutes: flow.minutes,
     stocks,
     bullish: board(snap.bullish),

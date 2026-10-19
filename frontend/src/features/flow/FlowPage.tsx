@@ -19,6 +19,7 @@ import { StockModal } from "./StockModal";
 import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
 import type { FlowMarket, FlowStock } from "./types";
 import { useFlowMarket, useMinuteDetail } from "./useFlowMarket";
+import { tzLabel } from "../../lib/format";
 
 /** Full-bleed flow board. Live data from the stream; `?mock=1` shows a synthetic day instead. */
 export function FlowPage() {
@@ -226,7 +227,7 @@ function FlowShell({
               ))}
             </nav>
           )}
-          {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} IST · ${market.stocks.length} F&O stocks`}</span>}
+          {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} ${tzLabel()} · ${market.stocks.length} F&O stocks`}</span>}
           <span style={{ flex: 1 }} />
           {market && (
             <form role="search" onSubmit={search} style={{ display: "flex", alignItems: "center", gap: 6 }}>

@@ -4,6 +4,7 @@ import { useNarrow, useViewportWidth } from "./viewport";
 import { Dots } from "./StockCard";
 import { type Palette, sectorLabel, usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtSigned, initials } from "./theme";
 import type { FlowStock } from "./types";
+import { currencySymbol } from "../../lib/format";
 
 interface Props {
   stock: FlowStock;
@@ -87,7 +88,7 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
           </button>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 14 }}>
-          <span style={{ fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{`₹${fmtPrice(stock.price)}`}</span>
+          <span style={{ fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{`${currencySymbol()}${fmtPrice(stock.price)}`}</span>
           <span style={{ color, fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{`${fmtPct(stock.pct)} · ${fmtSigned(stock.change)}`}</span>
         </div>
         <dl style={{ display: "grid", gridTemplateColumns: narrow ? "64px 1fr" : "70px 1fr 70px 1fr", columnGap: 12, rowGap: 6, fontSize: 12, marginTop: 10, fontVariantNumeric: "tabular-nums" }}>

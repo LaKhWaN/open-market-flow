@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detailAlphaFixture, nullHeavyDetail } from "../../test/fixtures";
+import { configureDisplay, resetDisplay } from "../../lib/format";
 import { candleSeriesData, levelLines, toChartTime, vwapSeriesData, zoneBoxes } from "./chartModel";
 
 const utc = (y: number, mo: number, d: number, h: number, mi: number) => Date.UTC(y, mo - 1, d, h, mi) / 1000;
@@ -8,6 +9,24 @@ describe("toChartTime", () => {
   it("toChartTime shifts to IST wall clock", () => {
     expect(toChartTime("2026-10-13T09:15:00+05:30")).toBe(utc(2026, 10, 13, 9, 15));
     expect(toChartTime("2026-10-13T03:45:00Z")).toBe(utc(2026, 10, 13, 9, 15));
+  });
+
+  it("uses the New York offset at each instant, so the axis reads wall-clock in summer and winter", () => {
+    configureDisplay({
+      kind: "forex",
+      broker: "ctrader",
+      price_digits: 5,
+      display_timezone: "America/New_York",
+      session_open_display: "17:00",
+      session_minutes: 1439,
+      currency_symbol: "",
+    });
+    try {
+      expect(toChartTime("2026-07-01T21:00:00Z")).toBe(utc(2026, 7, 1, 17, 0)); // EDT, UTC-4
+      expect(toChartTime("2026-01-05T22:00:00Z")).toBe(utc(2026, 1, 5, 17, 0)); // EST, UTC-5
+    } finally {
+      resetDisplay();
+    }
   });
 });
 

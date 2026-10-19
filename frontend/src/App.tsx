@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import type { Source } from "./api/types";
 import { AppShell } from "./components/layout/AppShell";
@@ -11,10 +12,21 @@ import { MethodologyPage } from "./pages/MethodologyPage";
 import { NotFound } from "./pages/NotFound";
 import { ReplayPage } from "./pages/ReplayPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { useMarketProfile } from "./hooks/useMarketProfile";
 import { StreamProvider } from "./stream/StreamContext";
 import type { StreamOptions } from "./stream/useSnapshotStream";
 
+/** Remounts the tree once if /api/market reports a non-default profile, so every formatter re-reads it. */
 export function App({ streamOptions }: { streamOptions?: StreamOptions }) {
+  const profileKey = useMarketProfile();
+  return (
+    <Fragment key={profileKey}>
+      <AppRoutes streamOptions={streamOptions} />
+    </Fragment>
+  );
+}
+
+function AppRoutes({ streamOptions }: { streamOptions?: StreamOptions }) {
   const { pathname, search } = useLocation();
   const source: Source = pathname.startsWith("/replay") ? "replay" : "live";
   // The flow board is full-bleed: it brings its own header, so no app shell.

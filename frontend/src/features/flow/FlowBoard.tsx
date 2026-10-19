@@ -3,7 +3,7 @@ import { cardSlots, collectorRowY, DESIGN, type CardSlot } from "./layout";
 import "./flow.css";
 import { flowSeconds, phase, useReducedMotion } from "./motion";
 import { barScale } from "./scale";
-import { SESSION_MINUTES } from "./session";
+import { axisTicks, sessionMinutes } from "./session";
 import { StockCard } from "./StockCard";
 import { sectorLabel, usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
 import type { FlowMarket, FlowStock, SectorFlow } from "./types";
@@ -151,7 +151,7 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
   const top = DESIGN.bullTop;
   const bottom = DESIGN.bearTop + DESIGN.blockH;
   const y = (p: number) => top + ((hi - p) / (hi - lo)) * (bottom - top);
-  const x = (t: number) => DESIGN.chartX + (t / SESSION_MINUTES) * DESIGN.chartW;
+  const x = (t: number) => DESIGN.chartX + (t / sessionMinutes()) * DESIGN.chartW;
   const n = market.stocks.length;
   const endX = DESIGN.chartX + DESIGN.chartW;
   const leaders = new Set([...market.bullish.slice(0, 3), ...market.bearish.slice(0, 3)].map((s) => s.symbol));
@@ -167,7 +167,7 @@ const FlowLines = memo(function FlowLines({ market }: { market: FlowMarket }) {
           <text x={DESIGN.chartX - 4} y={y(p) + 3} fontSize={8} fill={C.muted} textAnchor="end">{p > 0 ? `+${p}` : p}</text>
         </g>
       ))}
-      {[45, 105, 165, 225, 285, 345].map((t) => (
+      {axisTicks().map((t) => (
         <text key={t} x={x(t)} y={bottom + 18} fontSize={9} fill={C.muted} textAnchor="middle">
           {minuteLabel(t)}
         </text>
