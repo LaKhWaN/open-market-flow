@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import logging
+import socket
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -598,3 +599,46 @@ async def test_aclose_is_idempotent(
     await adapter.ensure_auth()
     await adapter.aclose()
     await adapter.aclose()
+
+
+def _closed_port_url() -> str:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return f"ws://127.0.0.1:{probe.getsockname()[1]}"
+
+
+async def test_unreachable_server_is_a_failed_status_like_a_rejected_token(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]],
+) -> None:
+    adapter, _ = adapter_and_server()
+    adapter._url = _closed_port_url()
+    status = await adapter.ensure_auth()
+    assert not status.ok and "CONNECT_FAILED" in status.message and "127.0.0.1" not in status.message
+    with pytest.raises(AdapterError, match="CONNECT_FAILED"):
+        await adapter.get_instruments()
+
+
+@pytest.mark.parametrize("push", ["push_account_disconnect", "push_client_disconnect"])
+async def test_a_server_side_disconnect_event_ends_the_stream_and_a_new_stream_recovers(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], push: str
+) -> None:
+    adapter, server = adapter_and_server()
+    async with streaming(adapter, server, [EUR]) as feed:
+        await feed.next()
+        await subscribed(server)
+        await getattr(server, push)()
+        gone = await feed.next()
+        assert isinstance(gone, ConnectionEvent) and gone.state == "disconnected"
+        assert gone.detail == (
+            "ProtoOAAccountDisconnectEvent" if "account" in push else "ProtoOAClientDisconnectEvent"
+        )
+        assert await feed.ended()
+    async with streaming(
+        adapter, server, [EUR]
+    ) as again:  # the runtime calls stream() again after a back-off
+        connected = await again.next()
+        assert isinstance(connected, ConnectionEvent) and connected.state == "connected"
+        await subscribed(server, 2)
+        await server.push_spot(1, 108543, 108547, 1)
+        tick = await again.next()
+        assert isinstance(tick, Tick) and tick.ltp == 1.08545

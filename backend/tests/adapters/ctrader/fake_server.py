@@ -173,6 +173,14 @@ class FakeCTrader:
             )
         )
 
+    async def push_account_disconnect(self) -> None:
+        await self.push(
+            m.ProtoOAAccountDisconnectEvent(ctidTraderAccountId=self.accounts[0].ctidTraderAccountId)
+        )
+
+    async def push_client_disconnect(self, reason: str = "idle") -> None:
+        await self.push(m.ProtoOAClientDisconnectEvent(reason=reason))
+
     async def drop(self) -> None:
         """Close every client socket, as a network failure or server restart would."""
         for ws in list(self._clients):

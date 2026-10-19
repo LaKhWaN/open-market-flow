@@ -14,7 +14,7 @@ from typing import Any
 
 from google.protobuf.message import DecodeError, Message
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import ConnectionClosed
+from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 from omf.adapters.base import AdapterError
 from omf.adapters.ctrader import codec
@@ -71,7 +71,10 @@ class CTraderConnection:
         return self._ws is not None and not self._dead
 
     async def open(self) -> None:
-        self._ws = await connect(self._url, max_size=None, open_timeout=self._timeout, ping_interval=None)
+        try:
+            self._ws = await connect(self._url, max_size=None, open_timeout=self._timeout, ping_interval=None)
+        except (OSError, TimeoutError, InvalidHandshake) as exc:  # str(exc) can embed the URL
+            raise CTraderError("CONNECT_FAILED", type(exc).__name__) from None
         self._tasks = [asyncio.create_task(self._read()), asyncio.create_task(self._heartbeat())]
 
     async def request[M: Message](

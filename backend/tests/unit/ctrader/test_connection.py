@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import socket
 from collections.abc import AsyncIterator
 
 import pytest
@@ -266,3 +267,16 @@ def test_limiter_windows() -> None:
     conn = CTraderConnection("ws://unused")
     assert conn.limiter.windows == ((50, 1.0),)
     assert conn.historical_limiter.windows == ((5, 1.0),)
+
+
+async def test_connect_failure_is_a_ctrader_error_without_the_url() -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]  # closed again on leaving the block, so nothing listens here
+    conn = CTraderConnection(f"ws://127.0.0.1:{port}/secret-path")
+    with pytest.raises(CTraderError) as err:
+        await conn.open()
+    assert err.value.code == "CONNECT_FAILED"
+    assert str(port) not in str(err.value) and "secret-path" not in str(err.value)
+    assert not conn.connected
+    await conn.close()

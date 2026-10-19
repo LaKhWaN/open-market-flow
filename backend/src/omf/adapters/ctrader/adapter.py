@@ -331,6 +331,12 @@ class CTraderAdapter:
                 )
                 async with contextlib.aclosing(conn.events()) as events:
                     async for event in events:
+                        if isinstance(
+                            event, m.ProtoOAAccountDisconnectEvent | m.ProtoOAClientDisconnectEvent
+                        ):
+                            # a new session must be authorised: end the stream, the runtime restarts it
+                            yield self._event("disconnected", type(event).__name__)
+                            return
                         if isinstance(event, m.ProtoOAAccountsTokenInvalidatedEvent):
                             rejected = token.access_token
                             break
