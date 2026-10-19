@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from omf.engine.types import Breadth
+from omf.engine.types import Breadth, price_digits
 from omf.models import Direction
 
 
@@ -33,7 +33,7 @@ def compute_breadth(items: Sequence[BreadthItem], mixed_band: float) -> Breadth:
     dirs = {"bullish": 0, "bearish": 0, "choppy": 0}
     for it in items:
         if it.last is not None and it.prev_close is not None:
-            last, prev = round(it.last, 2), round(it.prev_close, 2)
+            last, prev = round(it.last, price_digits()), round(it.prev_close, price_digits())
             if last > prev:
                 up += 1
             elif last < prev:

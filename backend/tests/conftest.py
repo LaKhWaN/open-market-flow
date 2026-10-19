@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from omf.engine.types import set_price_digits
 from omf.timeutil import IST, set_market_tz
 
 _ENV_VARS = (
@@ -26,3 +27,4 @@ def _clean_omf_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def _reset_market_tz() -> Iterator[None]:
     yield
     set_market_tz(IST)
+    set_price_digits(2)

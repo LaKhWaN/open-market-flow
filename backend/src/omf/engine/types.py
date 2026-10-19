@@ -19,7 +19,23 @@ def _rounder(ndigits: int) -> Callable[[float], float]:
     return _round
 
 
-Price = Annotated[float, AfterValidator(_rounder(2))]
+_price_digits = 2
+
+
+def set_price_digits(n: int) -> None:
+    global _price_digits
+    _price_digits = n
+
+
+def price_digits() -> int:
+    return _price_digits
+
+
+def _round_price(value: float) -> float:
+    return round(float(value), _price_digits) + 0.0
+
+
+Price = Annotated[float, AfterValidator(_round_price)]
 Pct = Annotated[float, AfterValidator(_rounder(2))]
 Ratio = Annotated[float, AfterValidator(_rounder(3))]
 Score = Annotated[float, AfterValidator(_rounder(3))]

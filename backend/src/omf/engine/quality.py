@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from omf.engine.explain import fmt_price
 from omf.engine.types import OiLabel, OrderBlock, Quality, QualityComponent, Side
 
 
@@ -94,7 +95,7 @@ def compute_quality(
     elif zone_v == 1.0:
         zone_note = "price inside active zone"
     else:
-        zone_note = f"active zone {active_zone.zone_low:.2f}–{active_zone.zone_high:.2f}"
+        zone_note = f"active zone {fmt_price(active_zone.zone_low)}–{fmt_price(active_zone.zone_high)}"
     parts: list[tuple[str, float, str]] = [
         ("strength", pct, f"strength percentile {pct:.2f} in today's universe"),
         ("market_alignment", market_alignment(direction, majority), f"breadth majority {majority}"),

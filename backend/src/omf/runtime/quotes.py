@@ -13,6 +13,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 from omf.config.schema import IndexItem
+from omf.engine.types import price_digits
 from omf.models import Tick
 
 
@@ -104,7 +105,7 @@ class QuoteBoard:
                     label=item.label,
                     ltp=last.ltp,
                     prev_close=last.prev_close,
-                    change=round(change, 2) if change is not None else None,
+                    change=round(change, price_digits()) if change is not None else None,
                     pct=round(change / last.prev_close * 100, 2)
                     if change is not None and last.prev_close
                     else None,

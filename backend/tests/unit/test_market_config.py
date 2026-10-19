@@ -7,6 +7,7 @@ import pytest
 
 from omf.config.loader import ConfigError, EnvSettings, default_config_dir, load_config
 from omf.config.schema import QualityWeights
+from omf.engine.types import price_digits
 from omf.market_calendar.calendar import TradingCalendar
 from omf.runtime.freshness import compute_freshness
 from omf.timeutil import FX, IST, at, market_tz, set_market_tz
@@ -25,9 +26,9 @@ def test_forex_config_loads_and_switches_market_time() -> None:
     assert cfg.app.market.kind == "forex" and cfg.app.broker.name == "ctrader"
     assert cfg.app.market.price_digits == 5 and len(cfg.app.market.symbols) == 29
     assert cfg.scoring.quality.weights.oi_confirmation == 0
-    assert market_tz() is FX
+    assert market_tz() is FX and price_digits() == 5
     load_config(default_config_dir(), env=EnvSettings())
-    assert market_tz() is IST
+    assert market_tz() is IST and price_digits() == 2
 
 
 def test_forex_sessions_are_weekdays_midnight_to_midnight() -> None:

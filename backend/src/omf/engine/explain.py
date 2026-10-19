@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from omf.engine.types import OiInfo, OrderBlock, ReferenceLevels, Side, StrengthResult, VwapInfo
+from omf.engine.types import OiInfo, OrderBlock, ReferenceLevels, Side, StrengthResult, VwapInfo, price_digits
 
 BANNED_WORDS = re.compile(
     r"\b(buy|buying|sell|selling|target|targets|sure-shot|recommend\w*|institutional)\b", re.IGNORECASE
@@ -23,12 +23,16 @@ def fmt_mult(x: float) -> str:
     return s[:-2] if s.endswith(".0") else s
 
 
+def fmt_price(value: float) -> str:
+    return f"{value:.{price_digits()}f}"
+
+
 def _move_sentence(s: StrengthResult, adr: float | None) -> str:
     if s.direction == "choppy":
         where = "above" if s.last > s.open else "below" if s.last < s.open else "at"
         return (
-            f"No one-sided move yet: up-excursion {s.up_excursion:.2f}, "
-            f"down-excursion {s.down_excursion:.2f}, price {where} the open."
+            f"No one-sided move yet: up-excursion {fmt_price(s.up_excursion)}, "
+            f"down-excursion {fmt_price(s.down_excursion)}, price {where} the open."
         )
     pct = abs(s.last - s.open) / s.open * 100
     bullish = s.direction == "bullish"
@@ -52,18 +56,18 @@ def _zone_sentences(direction: Side, zone: OrderBlock | None) -> list[str]:
         return [f"No active {direction} order block."]
     bullish = direction == "bullish"
     out = [
-        f"{'Bullish' if bullish else 'Bearish'} order block {zone.zone_low:.2f}–{zone.zone_high:.2f} "
-        f"formed {zone.formed_at:%H:%M} after a 5-min close {'above' if bullish else 'below'} {zone.broken_swing_price:.2f}."
+        f"{'Bullish' if bullish else 'Bearish'} order block {fmt_price(zone.zone_low)}–{fmt_price(zone.zone_high)} "
+        f"formed {zone.formed_at:%H:%M} after a 5-min close {'above' if bullish else 'below'} {fmt_price(zone.broken_swing_price)}."
     ]
     if zone.state == "tested":
         out.append("Price has traded into the zone since it formed.")
     edge = zone.zone_low if bullish else zone.zone_high
-    out.append(f"Invalidated on a 5-min close {'below' if bullish else 'above'} {edge:.2f}.")
+    out.append(f"Invalidated on a 5-min close {'below' if bullish else 'above'} {fmt_price(edge)}.")
     return out
 
 
 def _levels_sentence(levels: ReferenceLevels) -> str | None:
-    values = [f"{x:.2f}" for x in (levels.next1, levels.next2) if x is not None]
+    values = [fmt_price(x) for x in (levels.next1, levels.next2) if x is not None]
     if not values:
         return None
     noun = "levels" if len(values) > 1 else "level"
@@ -75,7 +79,7 @@ def _vwap_sentence(v: VwapInfo) -> str | None:
     if v.vwap is None or v.relation == "unknown" or v.distance_pct is None:
         return None
     if v.relation == "at":
-        return f"Price is at VWAP {v.vwap:.2f}."
+        return f"Price is at VWAP {fmt_price(v.vwap)}."
     adr_part = f" ({abs(v.distance_adr):.1f} ADR)" if v.distance_adr is not None else ""
     return f"Price is {abs(v.distance_pct):.2f}% {v.relation} VWAP{adr_part}."
 
