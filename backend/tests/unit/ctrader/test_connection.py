@@ -197,8 +197,41 @@ async def test_close_is_idempotent(server: FakeCTrader) -> None:
     assert [e async for e in conn.events()] == []
 
 
-async def test_historical_requests_use_the_stricter_limit(server: FakeCTrader) -> None:
+class _StubLimiter:
+    def __init__(self, name: str, calls: list[str]) -> None:
+        self._name = name
+        self._calls = calls
+
+    async def acquire(self) -> None:
+        self._calls.append(self._name)
+
+
+async def _limited_request(server: FakeCTrader, *, historical: bool) -> list[str]:
+    calls: list[str] = []
     conn = CTraderConnection(server.url)
+    conn.limiter = _StubLimiter("general", calls)  # type: ignore[assignment]
+    conn.historical_limiter = _StubLimiter("historical", calls)  # type: ignore[assignment]
+    await conn.open()
+    try:
+        await conn.request(
+            m.ProtoOAApplicationAuthReq(clientId="id", clientSecret="s"),
+            m.ProtoOAApplicationAuthRes,
+            historical=historical,
+        )
+    finally:
+        await conn.close()
+    return calls
+
+
+async def test_normal_requests_acquire_only_the_general_limiter(server: FakeCTrader) -> None:
+    assert await _limited_request(server, historical=False) == ["general"]
+
+
+async def test_historical_requests_acquire_both_limiters_historical_first(server: FakeCTrader) -> None:
+    assert await _limited_request(server, historical=True) == ["historical", "general"]
+
+
+def test_limiter_windows() -> None:
+    conn = CTraderConnection("ws://unused")
     assert conn.limiter.windows == ((50, 1.0),)
     assert conn.historical_limiter.windows == ((5, 1.0),)
-    await conn.close()

@@ -74,9 +74,9 @@ class CTraderConnection:
         self, message: Message, response: type[M], *, historical: bool = False
     ) -> M:
         self._check_allowed(message)
-        await self.limiter.acquire()
-        if historical:
+        if historical:  # the stricter limiter first, so the general slot is stamped just before the send
             await self.historical_limiter.acquire()
+        await self.limiter.acquire()
         client_msg_id = f"omf-{next(self._ids)}"
         future: asyncio.Future[Message] = asyncio.get_running_loop().create_future()
         self._pending[client_msg_id] = future
