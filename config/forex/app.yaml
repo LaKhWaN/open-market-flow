@@ -1,0 +1,73 @@
+# Open Market Flow forex profile (cTrader). Run with OMF_CONFIG_DIR=config/forex.
+# Times MUST be quoted ("00:00"): unquoted values are read by YAML as numbers.
+# Market time "FX" is New York + 7 h, so the 17:00 New York rollover is 00:00.
+server:
+  host: 127.0.0.1
+  port: 8000
+  lan_access: false
+  behind_proxy: false
+session:
+  timezone: FX
+  # shortcut: last minute 23:59-24:00 is not evaluated (session close must be < 24:00); upgrade when SessionWindow supports end-of-day close
+  open: "00:00"              # must equal calendar.yaml default_session.open
+  close: "23:59"             # must equal calendar.yaml default_session.close
+  pre_open_start: "00:00"
+  engine_delay_seconds: 2
+  prepare_lead_minutes: -2   # prepare at 00:02, after the previous day's bar closes; first minutes are backfilled
+freshness:
+  stale_after_seconds: 15
+broker:
+  name: ctrader
+  environment: demo          # demo | live
+paths:
+  data_dir: ../../var/forex
+  recordings_dir: ../../var/forex/recordings
+  db_path: ../../var/forex/omf.duckdb
+recording:
+  enabled: true
+  ticks: true
+  flush_interval_seconds: 60
+ban_list:
+  enabled: false
+history:
+  fetch_concurrency: 5
+  max_requests_per_second: 20
+stats:
+  min_sample: 30
+  cache_file: stats.duckdb
+market:
+  kind: forex
+  price_digits: 5
+  display_timezone: America/New_York
+  quotes_interval_seconds: 1.0
+  indices: []
+  symbols:
+    - EURUSD
+    - GBPUSD
+    - USDJPY
+    - USDCHF
+    - AUDUSD
+    - USDCAD
+    - NZDUSD
+    - EURGBP
+    - EURJPY
+    - EURCHF
+    - EURAUD
+    - EURCAD
+    - EURNZD
+    - GBPJPY
+    - GBPCHF
+    - GBPAUD
+    - GBPCAD
+    - GBPNZD
+    - AUDJPY
+    - AUDCHF
+    - AUDCAD
+    - AUDNZD
+    - NZDJPY
+    - NZDCHF
+    - NZDCAD
+    - CADJPY
+    - CADCHF
+    - CHFJPY
+    - XAUUSD

@@ -13,6 +13,7 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from omf.config.schema import AppConfig, CalendarConfig, ScoringConfig
+from omf.market import apply_market
 
 SCORING_FILE = "scoring.yaml"
 APP_FILE = "app.yaml"
@@ -36,7 +37,10 @@ class EnvSettings(BaseSettings):
     upstox_analytics_token: SecretStr | None = None
     omf_lan_password: SecretStr | None = None
     omf_config_dir: Path | None = None
-    omf_broker: Literal["upstox", "fake"] | None = None
+    ctrader_client_id: str | None = None
+    ctrader_client_secret: SecretStr | None = None
+    ctrader_redirect_uri: str | None = None
+    omf_broker: Literal["upstox", "fake", "ctrader"] | None = None
     omf_trust_proxy: bool = False
 
 
@@ -105,6 +109,7 @@ def load_config(config_dir: Path | None = None, env: EnvSettings | None = None) 
     if env.omf_trust_proxy:
         app = app.model_copy(update={"server": app.server.model_copy(update={"behind_proxy": True})})
     _cross_check(app, calendar, env)
+    apply_market(app)
     return LoadedConfig(
         config_dir=directory,
         scoring=scoring,
@@ -149,6 +154,11 @@ def _cross_check(app: AppConfig, calendar: CalendarConfig, env: EnvSettings) -> 
                 f"{APP_FILE}: server.lan_access is true but OMF_LAN_PASSWORD is not set in .env"
             )
     session, default = app.session, calendar.default_session
+    if session.timezone != calendar.timezone:
+        raise ConfigError(
+            f"{APP_FILE}: session.timezone ({session.timezone}) must equal "
+            f"{CALENDAR_FILE} timezone ({calendar.timezone})"
+        )
     if (session.open, session.close) != (default.open, default.close):
         raise ConfigError(
             f"{APP_FILE}: session.open/close ({session.open:%H:%M}-{session.close:%H:%M}) must equal "

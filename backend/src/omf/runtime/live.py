@@ -9,7 +9,7 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from omf import __version__
@@ -44,7 +44,6 @@ from omf.timeutil import ONE_MINUTE, at
 
 log = logging.getLogger(__name__)
 
-PREPARE_AT = time(8, 45)
 Sleep = Callable[[float], Awaitable[None]]
 
 
@@ -218,7 +217,10 @@ class LiveSession:
                 self.events.publish(StatusEvent("day_closed"))
                 if stop_at is not None:
                     return
-                await self._sleep_until(at(self._next_trading_day(today), PREPARE_AT))
+                # the regular open, so special sessions (e.g. Muhurat) still prepare in the morning
+                session_cfg = self.cfg.app.session
+                wake = at(self._next_trading_day(today), session_cfg.open)
+                await self._sleep_until(wake - timedelta(minutes=session_cfg.prepare_lead_minutes))
                 continue
             if stop_at is not None and now >= stop_at:
                 return

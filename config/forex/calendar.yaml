@@ -1,0 +1,19 @@
+# Forex trading calendar: weekdays 00:00-23:59 FX time (Mon-Fri; the weekend is closed).
+# Only Dec 25 and Jan 1 are treated as holidays.
+timezone: FX
+default_session:
+  open: "00:00"
+  close: "23:59"
+years:
+  2026:
+    holidays:
+    - date: '2026-01-01'
+      name: New Year's Day
+    - date: '2026-12-25'
+      name: Christmas
+  2027:
+    holidays:
+    - date: '2027-01-01'
+      name: New Year's Day
+    - date: '2027-12-25'
+      name: Christmas

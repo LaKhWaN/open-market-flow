@@ -8,14 +8,17 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
     Field,
+    NonNegativeFloat,
     PositiveFloat,
     PositiveInt,
+    field_validator,
     model_validator,
 )
 
@@ -98,12 +101,12 @@ class OiConfig(Section):
 
 
 class QualityWeights(Section):
-    strength: PositiveFloat = 0.30
-    market_alignment: PositiveFloat = 0.15
-    sector_alignment: PositiveFloat = 0.15
-    zone_proximity: PositiveFloat = 0.15
-    room_to_risk: PositiveFloat = 0.15
-    oi_confirmation: PositiveFloat = 0.10
+    strength: NonNegativeFloat = 0.30
+    market_alignment: NonNegativeFloat = 0.15
+    sector_alignment: NonNegativeFloat = 0.15
+    zone_proximity: NonNegativeFloat = 0.15
+    room_to_risk: NonNegativeFloat = 0.15
+    oi_confirmation: NonNegativeFloat = 0.10
 
     def as_dict(self) -> dict[str, float]:
         return {
@@ -163,11 +166,12 @@ class ServerConfig(Section):
 
 
 class SessionConfig(Section):
-    timezone: Literal["Asia/Kolkata"] = "Asia/Kolkata"
+    timezone: Literal["Asia/Kolkata", "FX"] = "Asia/Kolkata"
     open: Hhmm = dt.time(9, 15)
     close: Hhmm = dt.time(15, 30)
     pre_open_start: Hhmm = dt.time(9, 0)
     engine_delay_seconds: float = Field(default=2.0, ge=0, le=30)
+    prepare_lead_minutes: int = Field(default=30, ge=-15, le=120)  # live wakes at open minus this
 
     @model_validator(mode="after")
     def _ordered(self) -> SessionConfig:
@@ -181,7 +185,8 @@ class FreshnessConfig(Section):
 
 
 class BrokerConfig(Section):
-    name: Literal["upstox", "fake"] = "upstox"
+    name: Literal["upstox", "fake", "ctrader"] = "upstox"
+    environment: Literal["demo", "live"] = "demo"
 
 
 class PathsConfig(Section):
@@ -229,8 +234,21 @@ DEFAULT_INDICES: tuple[IndexItem, ...] = (
 class MarketConfig(Section):
     """Live index strip (prices only; never ranked or recorded)."""
 
+    kind: Literal["nse", "forex"] = "nse"
+    symbols: tuple[str, ...] = ()
+    price_digits: int = Field(default=2, ge=0, le=8)
+    display_timezone: str = "Asia/Kolkata"
     indices: tuple[IndexItem, ...] = DEFAULT_INDICES
     quotes_interval_seconds: float = Field(default=1.0, ge=0.25, le=10)
+
+    @field_validator("display_timezone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (KeyError, ValueError) as exc:  # ZoneInfoNotFoundError is a KeyError
+            raise ValueError(f"unknown time zone {value!r}") from exc
+        return value
 
 
 class AppConfig(Section):
@@ -278,7 +296,7 @@ class DefaultSession(Section):
 
 
 class CalendarConfig(Section):
-    timezone: Literal["Asia/Kolkata"] = "Asia/Kolkata"
+    timezone: Literal["Asia/Kolkata", "FX"] = "Asia/Kolkata"
     default_session: DefaultSession = Field(default_factory=DefaultSession)
     years: dict[int, YearCalendar] = Field(default_factory=dict)
 
