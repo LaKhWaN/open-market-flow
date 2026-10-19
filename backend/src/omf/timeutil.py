@@ -20,18 +20,22 @@ class FxTime(tzinfo):
     def utcoffset(self, dt: datetime | None) -> timedelta | None:
         if dt is None:
             return None
-        ny_wall = dt.replace(tzinfo=None) - self._SHIFT
+        ny_wall = (dt.replace(tzinfo=None) - self._SHIFT).replace(fold=dt.fold)
         return self._NY.utcoffset(ny_wall) + self._SHIFT  # type: ignore[operator]
 
     def dst(self, dt: datetime | None) -> timedelta | None:
-        return None if dt is None else self._NY.dst(dt.replace(tzinfo=None) - self._SHIFT)
+        return (
+            None
+            if dt is None
+            else self._NY.dst((dt.replace(tzinfo=None) - self._SHIFT).replace(fold=dt.fold))
+        )
 
     def tzname(self, dt: datetime | None) -> str:
         return "FX"
 
     def fromutc(self, dt: datetime) -> datetime:
         ny = dt.replace(tzinfo=UTC).astimezone(self._NY)
-        return (ny.replace(tzinfo=None) + self._SHIFT).replace(tzinfo=self)
+        return (ny.replace(tzinfo=None) + self._SHIFT).replace(tzinfo=self, fold=ny.fold)
 
 
 FX = FxTime()
