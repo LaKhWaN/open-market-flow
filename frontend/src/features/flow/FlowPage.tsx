@@ -19,7 +19,7 @@ import { StockModal } from "./StockModal";
 import { DARK, LIGHT, MONO, type Palette, PaletteContext } from "./theme";
 import type { FlowMarket, FlowStock } from "./types";
 import { useFlowMarket, useMinuteDetail } from "./useFlowMarket";
-import { tzLabel } from "../../lib/format";
+import { firstBoardWaiting, tzLabel, universeText, unitWord } from "../../lib/format";
 
 /** Full-bleed flow board. Live data from the stream; `?mock=1` shows a synthetic day instead. */
 export function FlowPage() {
@@ -57,7 +57,7 @@ function LiveFlow() {
   if (!snapshot) {
     empty =
       source === "live"
-        ? "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed."
+        ? firstBoardWaiting()
         : "No replay running. Pick a recorded session above and press Start.";
   }
   return (
@@ -227,14 +227,14 @@ function FlowShell({
               ))}
             </nav>
           )}
-          {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} ${tzLabel()} · ${market.stocks.length} F&O stocks`}</span>}
+          {market && <span style={{ color: C.muted }}>{`as of ${market.asOf} ${tzLabel()} · ${universeText(market.stocks.length)}`}</span>}
           <span style={{ flex: 1 }} />
           {market && (
             <form role="search" onSubmit={search} style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <input
                 type="search"
-                aria-label="Find a stock"
-                placeholder="Find stock…"
+                aria-label={`Find a ${unitWord()}`}
+                placeholder={`Find ${unitWord()}…`}
                 list="omf-flow-symbols"
                 value={query}
                 onChange={(e) => {

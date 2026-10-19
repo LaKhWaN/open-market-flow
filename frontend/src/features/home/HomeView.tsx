@@ -4,7 +4,7 @@ import { MiniChart } from "../flow/MiniChart";
 import { Dots, RankTag } from "../flow/StockCard";
 import { DISPLAY, dirColor, dirSoft, fmtPct, fmtPrice, sectorLabel, usePalette } from "../flow/theme";
 import type { FlowMarket, FlowStock } from "../flow/types";
-import { currencySymbol, tzLabel } from "../../lib/format";
+import { currencySymbol, tzLabel, unitWord, universeText } from "../../lib/format";
 
 export type StatusTone = "bull" | "amber" | "muted";
 
@@ -14,8 +14,8 @@ interface Props {
   onOpen: (symbol: string) => void;
 }
 
-const SECTIONS = [
-  { to: "/flow", label: "Flow board", note: "Every stock flowing into the top 20 each side" },
+const sections = () => [
+  { to: "/flow", label: "Flow board", note: `Every ${unitWord()} flowing into the top 20 each side` },
   { to: "/board", label: "Classic board", note: "Ranked tables, market map and sector flow" },
   { to: "/journal", label: "Journal", note: "Log your trades, see P&L by day" },
   { to: "/replay", label: "Replay", note: "Step through any recorded session" },
@@ -44,7 +44,7 @@ export function HomeView({ market, status, onOpen }: Props) {
           <span style={{ background: toneColor, color: C.onInk, padding: "2px 8px", borderRadius: 3, fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>
             {status.text}
           </span>
-          <span style={{ color: C.muted, fontSize: 12 }}>{`as of ${market.asOf} ${tzLabel()} · ${market.stocks.length} F&O stocks`}</span>
+          <span style={{ color: C.muted, fontSize: 12 }}>{`as of ${market.asOf} ${tzLabel()} · ${universeText(market.stocks.length)}`}</span>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
           {counts.map((c) => (
@@ -99,7 +99,7 @@ export function HomeView({ market, status, onOpen }: Props) {
       </section>
 
       <nav aria-label="Sections" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-        {SECTIONS.map((s) => (
+        {sections().map((s) => (
           <Link key={s.to} to={s.to} style={{ ...panel(C), textDecoration: "none", color: C.ink, display: "block" }}>
             <span style={{ display: "block", fontFamily: DISPLAY, fontSize: 18, fontWeight: 700 }}>{`${s.label} →`}</span>
             <span style={{ display: "block", fontSize: 11, color: C.muted, marginTop: 4 }}>{s.note}</span>

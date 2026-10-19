@@ -1,6 +1,7 @@
 import { RankTag } from "./StockCard";
 import { DISPLAY, dirColor, dirSoft, fmtPct, fmtPrice, sectorLabel, usePalette } from "./theme";
 import type { FlowMarket, FlowStock } from "./types";
+import { unitWord } from "../../lib/format";
 
 export type FlowTab = "bullish" | "bearish" | "choppy";
 
@@ -86,7 +87,7 @@ export function MobileFlow({ market, tab, onTab, onOpen }: Props) {
         ))}
       </div>
 
-      <ul aria-label={`${label} stocks`} style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+      <ul aria-label={`${label} ${unitWord()}s`} style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
         {list.map((s) => (
           <li key={s.symbol}>
             <Row stock={s} onOpen={onOpen} />
@@ -171,7 +172,7 @@ function DotStrip({ market }: { market: FlowMarket }) {
     return [{ s, cx: x(s.pct), cy: up ? axis - 4 - k * 4 : axis + 4 + k * 4 }];
   });
   return (
-    <svg viewBox={`0 0 ${w} 92`} width="100%" role="img" aria-label="Every stock by its move today">
+    <svg viewBox={`0 0 ${w} 92`} width="100%" role="img" aria-label={`Every ${unitWord()} by its move today`}>
       <line x1={8} x2={w - 8} y1={axis} y2={axis} stroke={C.ink} strokeWidth={0.6} />
       <line x1={x(0)} x2={x(0)} y1={axis - 3} y2={axis + 3} stroke={C.ink} />
       {dots.map(({ s, cx, cy }) => (

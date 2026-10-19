@@ -49,3 +49,16 @@ it("labels market-time strings truthfully per profile", () => {
   expect(marketMinuteDisplay("07:00")).toBe("00:00");
   expect(DIMENSION_LABELS.time_bucket).toBe("Formation time (market time)");
 });
+
+it("words the universe and the first-board wait from the market profile", async () => {
+  const { universeText, firstBoardWaiting } = await import("./format");
+  expect(universeText(29)).toBe("29 F&O stocks");
+  expect(firstBoardWaiting()).toBe(
+    "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed.",
+  );
+  configureDisplay(FOREX);
+  expect(universeText(29)).toBe("29 pairs");
+  expect(firstBoardWaiting()).toBe(
+    "Waiting for the first board. On a trading day it appears shortly after 17:01 ET, once the first 1-minute candle has closed.",
+  );
+});

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import type { MarketSnapshot, Source } from "../../api/types";
 import { configNumber, useMethodology } from "../../hooks/useMethodology";
 import { useStockDetail } from "../../hooks/useStockDetail";
+import { firstBoardWaiting } from "../../lib/format";
 import { findBoardRow, rowDetailMismatches } from "../../lib/consistency";
 import { useStream } from "../../stream/StreamContext";
 import { Board } from "../board/Board";
@@ -82,7 +83,7 @@ export function Overview() {
     let waiting: string;
     if (source === "live") {
       waiting =
-        "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed.";
+        firstBoardWaiting();
     } else if (status?.replay) {
       waiting = "Rebuilding the board for the selected minute…";
     } else {

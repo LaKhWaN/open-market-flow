@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FlowBoard } from "./FlowBoard";
 import { generateMockMarket } from "./mock";
-import type { FlowMarket } from "./types";
+import type { FlowMarket, FlowStock } from "./types";
 
 const noop = () => {};
 
@@ -28,5 +28,24 @@ describe("FlowBoard cards across a minute refresh", () => {
     expect(after).toBe(node); // same element: it moves, it is not re-created
     expect(after?.getAttribute("aria-label")).toMatch(/rank 9$/);
     expect(cards(container).map((c) => c.dataset.symbol)).toEqual(order); // no DOM reshuffle
+  });
+});
+
+describe("FlowBoard volume visuals", () => {
+  const noVolume = (m: FlowMarket): FlowMarket => {
+    const flat = (s: FlowStock): FlowStock => ({ ...s, relVolume: null, volPace: null, profile: s.profile.map((b) => ({ ...b, up: 0, down: 0 })) });
+    return { ...m, stocks: m.stocks.map(flat), bullish: m.bullish.map(flat), bearish: m.bearish.map(flat) };
+  };
+
+  it("draws the relative-volume bars and the volume-at-price panel when there is volume", () => {
+    const { container } = render(<FlowBoard market={generateMockMarket(9)} hovered={null} onHover={noop} onOpen={noop} />);
+    expect(container.textContent).toContain("REL. VOLUME");
+    expect(container.textContent).toContain("VOLUME AT PRICE");
+  });
+
+  it("hides them when every volume is zero", () => {
+    const { container } = render(<FlowBoard market={noVolume(generateMockMarket(9))} hovered={null} onHover={noop} onOpen={noop} />);
+    expect(container.textContent).not.toContain("REL. VOLUME");
+    expect(container.textContent).not.toContain("VOLUME AT PRICE");
   });
 });

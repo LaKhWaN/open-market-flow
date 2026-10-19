@@ -1,6 +1,6 @@
 import type { SectorFlow } from "../../api/types";
 import { cx } from "../../lib/cx";
-import { fmtPct, fmtSigned } from "../../lib/format";
+import { fmtPct, fmtSigned, unitWord } from "../../lib/format";
 
 function names(list: SectorFlow[]): string {
   return list.length === 0 ? "none" : list.map((s) => s.sector).join(", ");
@@ -20,14 +20,14 @@ export function SectorFlowPanel({ sectors }: { sectors: SectorFlow[] }) {
       </p>
       <div className="mt-2 max-h-80 overflow-y-auto">
         <table className="w-full text-xs">
-          <caption className="sr-only">Sectors ranked by average signed strength of their F&amp;O stocks</caption>
+          <caption className="sr-only">Sectors ranked by average signed strength of their {unitWord() === "stock" ? "F&O stocks" : "pairs"}</caption>
           <thead className="text-slate-400">
             <tr>
               <th scope="col" className="py-1 text-left font-normal">#</th>
               <th scope="col" className="py-1 text-left font-normal">Sector</th>
               <th scope="col" className="py-1 text-right font-normal">Score</th>
               <th scope="col" className="py-1 text-right font-normal">Avg % chg</th>
-              <th scope="col" className="py-1 text-right font-normal">Stocks</th>
+              <th scope="col" className="py-1 text-right font-normal">{unitWord() === "stock" ? "Stocks" : "Pairs"}</th>
             </tr>
           </thead>
           <tbody>

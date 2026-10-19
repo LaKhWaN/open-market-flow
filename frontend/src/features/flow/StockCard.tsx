@@ -3,6 +3,7 @@ import type { CardSlot } from "./layout";
 import { MiniChart, RangeBar, VolumeProfile } from "./MiniChart";
 import { sectorLabel, usePalette, DISPLAY, dirColor, dirMid, dirSoft, fmtPct, fmtPrice, fmtSigned, initials, rankLabel } from "./theme";
 import type { FlowStock } from "./types";
+import { profileHasNoVolume } from "./volume";
 import { currencySymbol } from "../../lib/format";
 
 interface Props {
@@ -150,7 +151,7 @@ function CompactCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
       )}
       {slot.size !== "xs" && profileH > 12 && (
         <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-          <VolumeProfile stock={stock} width={inner} height={profileH} bins={slot.size === "s" ? 8 : undefined} />
+          {!profileHasNoVolume(stock) && <VolumeProfile stock={stock} width={inner} height={profileH} bins={slot.size === "s" ? 8 : undefined} />}
           {medium && (
             <span style={{ position: "absolute", right: 0, bottom: 2 }}>
               <PriceTag price={stock.price} />
@@ -179,7 +180,8 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
   const C = usePalette();
   const color = dirColor(C, stock.direction);
   const top = stock.rank === 1;
-  const profileW = 150;
+  const hasProfile = !profileHasNoVolume(stock);
+  const profileW = hasProfile ? 150 : 0;
   const leftW = 186;
   const chartW = slot.w - profileW - leftW - 40;
   const chartH = slot.h - 66;
@@ -187,18 +189,20 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: "8px 10px 6px" }}>
       <div style={{ display: "flex", gap: 10, flex: 1, minHeight: 0 }}>
-        <div style={{ width: profileW, display: "flex", flexDirection: "column", gap: 4, borderRight: `1px solid ${C.grid}`, paddingRight: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8, letterSpacing: 1, color: C.muted }}>
-            <span>VOLUME AT PRICE</span>
-            <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
+        {hasProfile && (
+          <div style={{ width: profileW, display: "flex", flexDirection: "column", gap: 4, borderRight: `1px solid ${C.grid}`, paddingRight: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8, letterSpacing: 1, color: C.muted }}>
+              <span>VOLUME AT PRICE</span>
+              <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
+            </div>
+            <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+              <VolumeProfile stock={stock} width={profileW - 10} height={chartH - 6} />
+              <span style={{ position: "absolute", right: 0, bottom: 2 }}>
+                <PriceTag price={stock.price} />
+              </span>
+            </div>
           </div>
-          <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-            <VolumeProfile stock={stock} width={profileW - 10} height={chartH - 6} />
-            <span style={{ position: "absolute", right: 0, bottom: 2 }}>
-              <PriceTag price={stock.price} />
-            </span>
-          </div>
-        </div>
+        )}
         <div style={{ width: leftW, display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
             <Logo symbol={stock.symbol} color={color} size={28} />
@@ -206,6 +210,11 @@ function DetailCard({ stock, slot }: { stock: FlowStock; slot: CardSlot }) {
               <Symbol size={20}>{stock.symbol}</Symbol>
               <div style={{ fontSize: 8, color: C.muted, letterSpacing: 0.5 }}>{`${stock.name} · ${sectorLabel(stock.sector)}`}</div>
             </div>
+            {!hasProfile && (
+              <span style={{ marginLeft: "auto" }}>
+                <RankTag rank={stock.rank} color={color} change={stock.rankChange} />
+              </span>
+            )}
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <span style={{ background: color, color: C.onInk, fontFamily: DISPLAY, fontWeight: 700, fontSize: 13, letterSpacing: 1.2, padding: "3px 10px", borderRadius: 3 }}>

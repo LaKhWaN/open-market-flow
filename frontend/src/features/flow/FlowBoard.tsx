@@ -5,6 +5,7 @@ import { flowSeconds, phase, useReducedMotion } from "./motion";
 import { barScale } from "./scale";
 import { axisTicks, sessionMinutes } from "./session";
 import { StockCard } from "./StockCard";
+import { marketHasNoVolume } from "./volume";
 import { sectorLabel, usePalette, DISPLAY, dirColor, dirLine, fmtPct, minuteLabel } from "./theme";
 import type { FlowMarket, FlowStock, SectorFlow } from "./types";
 
@@ -208,6 +209,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
   const x0 = DESIGN.collectorX;
   const w = DESIGN.collectorW;
   const scale = barScale(market.stocks.map((s) => s.relVolume));
+  const showVolume = !marketHasNoVolume(market.stocks);
   const bullN = market.bullCount;
   const topBull = market.bullish.length;
   const topBear = market.bearish.length;
@@ -228,7 +230,7 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
       <line x1={x0} x2={x0} y1={DESIGN.bullTop - 8} y2={DESIGN.bearTop + DESIGN.blockH + 8} stroke={C.ink} strokeWidth={0.6} opacity={0.5} />
       {topBull > 0 && bracket(DESIGN.bullTop, DESIGN.bullTop + topBull * rh, C.bull, C.bullSoft)}
       {topBear > 0 && bracket(DESIGN.bullTop + (n - topBear) * rh, DESIGN.bullTop + n * rh, C.bear, C.bearSoft)}
-      {market.stocks.map((s, i) => {
+      {showVolume && market.stocks.map((s, i) => {
         const y = collectorRowY(i, n);
         const len = scale(s.relVolume) * (w - 6);
         const hot = hovered === s.symbol;
@@ -247,9 +249,11 @@ function Collector({ market, hovered }: { market: FlowMarket; hovered: string | 
       <line x1={DESIGN.chartX} x2={x0 + w + 40} y1={boundary} y2={boundary} stroke={C.accent} strokeWidth={0.9} opacity={0.7} />
       <circle cx={x0 + w + 40} cy={boundary} r={3.5} fill={C.accent} />
       <text x={x0 - 6} y={boundary - 4} fontSize={9} fill={C.muted} textAnchor="end">{n}</text>
-      <text x={x0 + w / 2} y={DESIGN.bearTop + DESIGN.blockH + 22} fontSize={8} fill={C.muted} textAnchor="middle" letterSpacing={1}>
-        REL. VOLUME
-      </text>
+      {showVolume && (
+        <text x={x0 + w / 2} y={DESIGN.bearTop + DESIGN.blockH + 22} fontSize={8} fill={C.muted} textAnchor="middle" letterSpacing={1}>
+          REL. VOLUME
+        </text>
+      )}
     </g>
   );
 }

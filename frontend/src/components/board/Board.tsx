@@ -3,6 +3,7 @@ import type { BoardRow, Side } from "../../api/types";
 import { cx } from "../../lib/cx";
 import { DIRECTION_META } from "../../lib/labels";
 import { BoardRowItem } from "./BoardRowItem";
+import { unitWord } from "../../lib/format";
 
 interface Props {
   title: string;
@@ -67,14 +68,14 @@ export function Board({ title, direction, rows, selected, topN, onSelect }: Prop
       >
         <span>#</span>
         <span>Δ</span>
-        <span>Stock</span>
+        <span>{unitWord() === "stock" ? "Stock" : "Pair"}</span>
         <span>OI setup</span>
         <span className="text-right">LTP / %</span>
         <span className="text-right">Str.</span>
         <span>Trend</span>
       </div>
       {rows.length === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-slate-400">No {direction} stocks meet the rules this minute.</p>
+        <p className="px-2 py-6 text-center text-sm text-slate-400">No {direction} {unitWord()}s meet the rules this minute.</p>
       ) : (
         <ol aria-label={`${title} board`}>
           {rows.map((row, i) => (

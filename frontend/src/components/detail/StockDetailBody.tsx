@@ -1,11 +1,11 @@
 import type { StockDetail } from "../../api/types";
 import { cx } from "../../lib/cx";
-import { fmtTimeIST, tzLabel } from "../../lib/format";
 import { DIRECTION_META } from "../../lib/labels";
 import { ChartLegend } from "../charts/ChartLegend";
 import { StockChart } from "../charts/StockChart";
 import { levelItems, statItems, type StatItem } from "./detailModel";
 import { QualityBreakdown } from "./QualityBreakdown";
+import { fmtTimeIST, tzLabel, unitWord } from "../../lib/format";
 
 function StatList({ items }: { items: StatItem[] }) {
   return (
@@ -73,7 +73,7 @@ export function StockDetailBody({ detail, interval, onInterval, freshness }: Pro
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-400">No rule-based notes for this stock this minute.</p>
+          <p className="text-sm text-slate-400">No rule-based notes for this {unitWord()} this minute.</p>
         )}
       </section>
 
@@ -101,7 +101,7 @@ export function StockDetailBody({ detail, interval, onInterval, freshness }: Pro
         {detail.quality ? (
           <QualityBreakdown quality={detail.quality} />
         ) : (
-          <p className="text-sm text-slate-400">Setup quality is computed only for stocks on a board.</p>
+          <p className="text-sm text-slate-400">Setup quality is computed only for {unitWord()}s on a board.</p>
         )}
       </section>
 

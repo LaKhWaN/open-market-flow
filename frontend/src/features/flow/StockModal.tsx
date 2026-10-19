@@ -4,6 +4,7 @@ import { useNarrow, useViewportWidth } from "./viewport";
 import { Dots } from "./StockCard";
 import { type Palette, sectorLabel, usePalette, DISPLAY, dirColor, fmtPct, fmtPrice, fmtSigned, initials } from "./theme";
 import type { FlowStock } from "./types";
+import { stockHasNoVolume } from "./volume";
 import { currencySymbol } from "../../lib/format";
 
 interface Props {
@@ -38,12 +39,16 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
   const vwapNow = stock.vwapNow;
   const vsVwap = vwapNow == null ? "" : stock.price >= vwapNow ? "▲ above VWAP" : "▼ below VWAP";
   const rankText = stock.rank > 0 ? `#${stock.rank}/${sideCount}` : "not on a board";
+  // No volume (every profile bin zero, no relative volume): drop the REL VOL pair, keep SIDE.
+  const noVolume = !loading && stockHasNoVolume(stock);
   const rows: [string, string, string, string][] = [
     ["RANK", stock.percentile == null ? rankText : `p${stock.percentile.toFixed(1)} · ${rankText}`, "SCORE", stock.score == null ? "—" : String(Math.round(stock.score))],
     ["OI", stock.oiPct == null ? "—" : `${fmtPct(stock.oiPct)} · ${stock.buildup ?? "no clear signal"}`, "FUT", `${fmtPct(stock.futPct)}${vsVwap ? ` · ${vsVwap}` : ""}`],
     ["VWAP", fmtPrice(vwapNow), "ZONE", stock.zone ? `${fmtPrice(stock.zone[0])}–${fmtPrice(stock.zone[1])}` : "—"],
     ["S1/S2", `${fmtPrice(stock.s1)} · ${fmtPrice(stock.s2)}`, "R1/R2", `${fmtPrice(stock.r1)} · ${fmtPrice(stock.r2)}`],
-    ["REL VOL", stock.relVolume == null ? "—" : `${stock.relVolume.toFixed(2)}×${stock.volPace == null ? "" : ` · pace ${stock.volPace.toFixed(2)}×`}`, "SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase()],
+    noVolume
+      ? ["SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase(), "", ""]
+      : ["REL VOL", stock.relVolume == null ? "—" : `${stock.relVolume.toFixed(2)}×${stock.volPace == null ? "" : ` · pace ${stock.volPace.toFixed(2)}×`}`, "SIDE", stock.rank > 0 ? `${stock.direction.toUpperCase()} #${stock.rank}` : stock.direction.toUpperCase()],
   ];
 
   return (
@@ -96,16 +101,20 @@ export function StockModal({ stock, sideCount, onClose, loading = false, why = [
             <div key={a} style={{ display: "contents" }}>
               <dt style={{ color: C.muted }}>{a}</dt>
               <dd style={{ margin: 0, textAlign: "right" }}>{av}</dd>
-              <dt style={{ color: C.muted, paddingLeft: narrow ? 0 : 12, borderLeft: narrow ? "none" : `1px solid ${C.grid}` }}>{b}</dt>
-              <dd style={{ margin: 0, textAlign: "right" }}>
-                {b === "SCORE" ? (
-                  <>
-                    {bv} <Dots score={stock.score} color={color} />
-                  </>
-                ) : (
-                  bv
-                )}
-              </dd>
+              {b && (
+                <>
+                  <dt style={{ color: C.muted, paddingLeft: narrow ? 0 : 12, borderLeft: narrow ? "none" : `1px solid ${C.grid}` }}>{b}</dt>
+                  <dd style={{ margin: 0, textAlign: "right" }}>
+                    {b === "SCORE" ? (
+                      <>
+                        {bv} <Dots score={stock.score} color={color} />
+                      </>
+                    ) : (
+                      bv
+                    )}
+                  </dd>
+                </>
+              )}
             </div>
           ))}
         </dl>

@@ -4,6 +4,7 @@ import { useStockDetail } from "../../hooks/useStockDetail";
 import { neighbors } from "./detailModel";
 import { StockDetailBody } from "./StockDetailBody";
 import { StockSearch } from "./StockSearch";
+import { unitWord } from "../../lib/format";
 
 interface Props {
   symbol: string;
@@ -63,7 +64,7 @@ export function StockDetailDrawer({ symbol, snapshot, source, freshness, onClose
               <button
                 type="button"
                 disabled={!prev}
-                aria-label={prev ? `Previous stock: ${prev}` : "No previous stock"}
+                aria-label={prev ? `Previous ${unitWord()}: ${prev}` : `No previous ${unitWord()}`}
                 onClick={() => prev && onNavigate(prev)}
                 className="rounded px-2 py-1 hover:bg-slate-800 disabled:opacity-40"
               >
@@ -72,7 +73,7 @@ export function StockDetailDrawer({ symbol, snapshot, source, freshness, onClose
               <button
                 type="button"
                 disabled={!next}
-                aria-label={next ? `Next stock: ${next}` : "No next stock"}
+                aria-label={next ? `Next ${unitWord()}: ${next}` : `No next ${unitWord()}`}
                 onClick={() => next && onNavigate(next)}
                 className="rounded px-2 py-1 hover:bg-slate-800 disabled:opacity-40"
               >

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapPoint, SectorFlow } from "../../api/types";
 import { cx } from "../../lib/cx";
-import { fmtPct, fmtSigned } from "../../lib/format";
 import { DIRECTION_META } from "../../lib/labels";
 import { echarts } from "../charts/echarts";
 import { buildDotMapOption, dotData, sectorOrder, type YMode } from "./dotMapModel";
 import { CHART_SURFACE } from "../../lib/colors";
 import { useTheme } from "../../lib/theme";
+import { fmtPct, fmtSigned, universeText } from "../../lib/format";
 
 const STORAGE_KEY = "omf.dotmap.y";
 
@@ -101,7 +101,7 @@ export function MarketDotMap({ points, sectors, onSelect }: Props) {
       <div
         ref={containerRef}
         role="img"
-        aria-label={`Dot map of ${points.length} F&O stocks grouped by sector; y-axis ${axisLabel}. A list version follows.`}
+        aria-label={`Dot map of ${universeText(points.length)} grouped by sector; y-axis ${axisLabel}. A list version follows.`}
         className="mt-2 h-72 w-full"
       />
       <details className="mt-2 text-xs">

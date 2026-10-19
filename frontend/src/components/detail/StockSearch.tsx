@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useUniverse } from "../../hooks/useUniverse";
 import { cx } from "../../lib/cx";
 import { searchUniverse } from "./detailModel";
+import { unitWord } from "../../lib/format";
 
 export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }) {
   const universe = useUniverse();
@@ -45,7 +46,7 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
   return (
     <div className="relative">
       <label htmlFor={`${baseId}-input`} className="sr-only">
-        Search F&amp;O stocks
+        {unitWord() === "stock" ? "Search F&O stocks" : "Search pairs"}
       </label>
       <input
         id={`${baseId}-input`}
@@ -55,7 +56,7 @@ export function StockSearch({ onSelect }: { onSelect: (symbol: string) => void }
         aria-autocomplete="list"
         aria-activedescendant={expanded && results[active] ? `${baseId}-opt-${results[active].symbol}` : undefined}
         autoComplete="off"
-        placeholder="Search any F&O stock"
+        placeholder={unitWord() === "stock" ? "Search any F&O stock" : "Search any pair"}
         value={query}
         onChange={(e) => {
           setQuery(e.currentTarget.value);

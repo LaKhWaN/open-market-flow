@@ -51,6 +51,19 @@ export const currencySymbol = (): string => profile.currency_symbol;
 export const tzLabel = (): string => (profile.display_timezone === "Asia/Kolkata" ? "IST" : profile.display_timezone === "America/New_York" ? "ET" : profile.display_timezone);
 resetDisplay();
 
+/** "29 F&O stocks" for NSE, "29 pairs" for forex. */
+export const universeText = (n: number): string => (profile.kind === "nse" ? `${n} F&O stocks` : `${n} pairs`);
+/** "stock" for NSE, "pair" for forex (add your own plural). */
+export const unitWord = (): string => (profile.kind === "nse" ? "stock" : "pair");
+
+/** Waiting text before the first board: the session open plus one minute (the first candle closing), in the display zone. */
+export function firstBoardWaiting(): string {
+  const [h = 0, m = 0] = profile.session_open_display.split(":").map(Number);
+  const t = (h * 60 + m + 1) % (24 * 60);
+  const clock = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  return `Waiting for the first board. On a trading day it appears shortly after ${clock} ${tzLabel()}, once the first 1-minute candle has closed.`;
+}
+
 /** Label for "HH:MM" strings the backend sends in market time (IST for NSE, FX = New York + 7 h for forex). */
 export const marketTzLabel = (): string => (profile.kind === "nse" ? tzLabel() : "market time");
 

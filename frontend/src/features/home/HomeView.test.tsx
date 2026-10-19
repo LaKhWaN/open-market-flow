@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { configureDisplay, resetDisplay } from "../../lib/format";
 import { generateMockMarket } from "../flow/mock";
 import { HomeView } from "./HomeView";
 
@@ -56,5 +57,16 @@ describe("HomeView", () => {
     for (const name of ["Flow board", "Classic board", "Journal", "Replay", "Stats", "Methodology"]) {
       expect(within(nav).getByRole("link", { name: new RegExp(name) })).toBeInTheDocument();
     }
+  });
+});
+
+describe("HomeView for forex", () => {
+  afterEach(() => resetDisplay());
+  it("counts pairs, not F&O stocks", () => {
+    configureDisplay({ kind: "forex", broker: "ctrader", price_digits: 5, display_timezone: "America/New_York", session_open_display: "17:00", session_minutes: 1439, currency_symbol: "" });
+    renderView();
+    expect(screen.getByText(new RegExp(`${market.stocks.length} pairs$`))).toBeInTheDocument();
+    expect(screen.queryByText(/F&O/)).toBeNull();
+    expect(screen.getByText(/Every pair flowing/)).toBeInTheDocument();
   });
 });

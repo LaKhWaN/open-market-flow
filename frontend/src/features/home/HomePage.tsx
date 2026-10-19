@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { effectiveStatus, freshnessText } from "../../components/layout/FreshnessBadge";
 import { themeLabel, useTheme } from "../../lib/theme";
+import { firstBoardWaiting } from "../../lib/format";
 import { useStream } from "../../stream/StreamContext";
 import { LiveModal } from "../flow/FlowPage";
 import { listNav } from "../flow/nav";
@@ -66,7 +67,7 @@ export function HomePage() {
           <p style={{ maxWidth: 640, margin: "40px auto", padding: 24, border: `1px solid ${C.grid}`, borderRadius: 8, textAlign: "center", color: C.muted, fontSize: 13 }}>
             {snapshot
               ? "Loading the market…"
-              : "Waiting for the first board. On a trading day it appears shortly after 09:16 IST, once the first 1-minute candle has closed."}
+              : firstBoardWaiting()}
           </p>
         )}
         {open && (
