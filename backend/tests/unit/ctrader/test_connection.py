@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 
 import pytest
@@ -64,6 +65,17 @@ async def test_concurrent_requests_each_get_their_own_response(server: FakeCTrad
         await conn.close()
 
 
+async def _subscribe(conn: CTraderConnection, server: FakeCTrader) -> None:
+    """Spots reach only subscribed clients, and subscribing needs an authorised account."""
+    await _app_auth(conn)
+    await conn.request(
+        m.ProtoOAAccountAuthReq(ctidTraderAccountId=1, accessToken="token"), m.ProtoOAAccountAuthRes
+    )
+    await conn.request(
+        m.ProtoOASubscribeSpotsReq(ctidTraderAccountId=1, symbolId=[1]), m.ProtoOASubscribeSpotsRes
+    )
+
+
 async def test_spot_events_arrive_on_the_event_stream(server: FakeCTrader) -> None:
     server.accounts = [mm.ProtoOACtidTraderAccount(ctidTraderAccountId=7, isLive=False)]
     server.access_tokens = {"tok"}
@@ -75,7 +87,8 @@ async def test_spot_events_arrive_on_the_event_stream(server: FakeCTrader) -> No
             m.ProtoOAAccountAuthReq(ctidTraderAccountId=7, accessToken="tok"), m.ProtoOAAccountAuthRes
         )
         await conn.request(
-            m.ProtoOASubscribeSpotsReq(ctidTraderAccountId=7, symbolId=[1]), m.ProtoOASubscribeSpotsRes
+            m.ProtoOASubscribeSpotsReq(ctidTraderAccountId=7, symbolId=[1], subscribeToSpotTimestamp=True),
+            m.ProtoOASubscribeSpotsRes,
         )
         await server.push_spot(1, 108543, 108547, 1_700_000_000_000)
         event = await asyncio.wait_for(anext(conn.events()), WAIT)
@@ -106,11 +119,29 @@ async def test_unknown_payload_types_are_ignored(server: FakeCTrader) -> None:
     conn = CTraderConnection(server.url)
     await conn.open()
     try:
-        await _app_auth(conn)
+        await _subscribe(conn, server)
         await server.push_frame(cm.ProtoMessage(payloadType=9999, payload=b"x").SerializeToString())
         await server.push_spot(1, 1, 2, 3)
         event = await asyncio.wait_for(anext(conn.events()), WAIT)
         assert isinstance(event, m.ProtoOASpotEvent)
+    finally:
+        await conn.close()
+
+
+async def test_undecodable_frames_are_skipped(server: FakeCTrader, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG, logger="omf.adapters.ctrader.connection")
+    conn = CTraderConnection(server.url)
+    await conn.open()
+    try:
+        await _subscribe(conn, server)
+        await server.push_frame(b"\xff\xff\xff")  # not even a ProtoMessage envelope
+        # a known payload type whose body is garbage
+        garbage = cm.ProtoMessage(payloadType=m.ProtoOASpotEvent().payloadType, payload=b"\xff\xff\xff")
+        await server.push_frame(garbage.SerializeToString())
+        await server.push_spot(1, 1, 2, 3)
+        event = await asyncio.wait_for(anext(conn.events()), WAIT)  # the reader survived both
+        assert isinstance(event, m.ProtoOASpotEvent)
+        assert sum("undecodable" in r.getMessage() for r in caplog.records) == 2
     finally:
         await conn.close()
 
@@ -130,7 +161,7 @@ async def test_incoming_heartbeats_are_not_events(server: FakeCTrader) -> None:
     conn = CTraderConnection(server.url)
     await conn.open()
     try:
-        await _app_auth(conn)
+        await _subscribe(conn, server)
         await server.push(cm.ProtoHeartbeatEvent())
         await server.push_spot(1, 1, 2, 3)
         event = await asyncio.wait_for(anext(conn.events()), WAIT)

@@ -12,7 +12,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from google.protobuf.message import Message
+from google.protobuf.message import DecodeError, Message
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
@@ -141,9 +141,12 @@ class CTraderConnection:
             self._finish()
 
     def _dispatch(self, frame: bytes) -> None:
-        payload_type, payload, client_msg_id = codec.decode(frame)
         try:
+            payload_type, payload, client_msg_id = codec.decode(frame)
             message = codec.parse(payload_type, payload)
+        except DecodeError:  # one bad frame must not kill the reader task
+            log.debug("skipping undecodable cTrader frame (%d bytes)", len(frame))
+            return
         except KeyError:
             log.debug("ignoring unknown cTrader payload type %s", payload_type)
             return
