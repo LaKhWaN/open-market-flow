@@ -111,7 +111,14 @@ class CTraderAdapter:
         )
 
     async def _token(self, *, rejected: SecretStr | None = None) -> CTraderToken | None:
-        """The stored token, refreshed (and saved at once) when it expires within a day or was `rejected`."""
+        """The stored token, refreshed (and saved at once) when it expires within a day or was `rejected`.
+
+        Shielded: a cancelled caller (e.g. the status timeout) must not interrupt a refresh before its save,
+        because the old pair is already dead at Spotware. The inner task keeps the lock until it finishes.
+        """
+        return await asyncio.shield(self._refresh_if_due(rejected))
+
+    async def _refresh_if_due(self, rejected: SecretStr | None) -> CTraderToken | None:
         async with self._refresh_lock:
             token = self._store.load()  # re-read: a caller that waited on the lock finds the new pair
             if token is None:

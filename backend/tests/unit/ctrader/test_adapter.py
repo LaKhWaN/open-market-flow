@@ -676,3 +676,35 @@ async def test_refreshed_tokens_are_handed_to_the_on_new_token_hook(
     )
     await adapter.ensure_auth()
     assert seen == ["new-access", "new-refresh"]
+
+
+@respx.mock
+async def test_a_cancelled_caller_does_not_lose_a_refreshed_pair(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], tmp_path: Path
+) -> None:
+    adapter, server = adapter_and_server(expires_in=timedelta(hours=1), account_id=1)
+    server.access_tokens = {"new-access"}
+    started, gate = asyncio.Event(), asyncio.Event()
+
+    async def slow_token(_: httpx.Request) -> httpx.Response:
+        started.set()
+        await gate.wait()
+        return _token_ok()
+
+    route = respx.get(TOKEN_URL).mock(side_effect=slow_token)
+    caller = asyncio.create_task(adapter.ensure_auth())
+    await started.wait()
+    caller.cancel()  # e.g. the /status timeout, while the old pair is already dead at Spotware
+    with pytest.raises(asyncio.CancelledError):
+        await caller
+    gate.set()
+    async with (
+        asyncio.timeout(5),
+        adapter._refresh_lock,
+    ):  # the lock is held until the refresh and save finish
+        pass
+    stored = _store(tmp_path).load()
+    assert stored is not None and stored.access_token.get_secret_value() == "new-access"
+    assert stored.refresh_token.get_secret_value() == "new-refresh"
+    assert (await adapter.ensure_auth()).ok
+    assert route.call_count == 1
