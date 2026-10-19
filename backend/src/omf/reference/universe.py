@@ -33,6 +33,26 @@ def select_current_future(
     return live[0] if live else None
 
 
+def build_fx_universe(instruments: Sequence[Instrument], symbols: Sequence[str]) -> UniverseBuild:
+    """The configured forex pairs in configured order (exact symbol match); sector = base currency."""
+    by_symbol = {i.symbol: i for i in instruments if i.segment == "FX"}
+    members = [
+        UniverseMember(
+            symbol=s,
+            name=by_symbol[s].name,
+            sector="METALS" if s.startswith(("XAU", "XAG")) else s[:3],
+            equity=by_symbol[s],
+            future=None,
+            banned=False,
+        )
+        for s in symbols
+        if s in by_symbol
+    ]
+    missing = [s for s in symbols if s not in by_symbol]
+    warnings = [f"symbols not offered by this broker: {', '.join(missing)}"] if missing else []
+    return UniverseBuild(members, warnings)
+
+
 def build_universe(
     instruments: Sequence[Instrument],
     session_date: date,

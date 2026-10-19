@@ -25,6 +25,7 @@ def _flow(
         profile_symbols=profile,
         profile_bins=4,
         pace_minutes=15,
+        session_minutes=375,
     )
 
 
@@ -101,6 +102,7 @@ def test_direction_comes_from_the_snapshot_map() -> None:
         candles_1m={eq_key("A"): bars},
         profile_symbols=(),
         directions={"A": ("bullish", 0.8)},
+        session_minutes=375,
     )
     a, b = flow.stocks
     assert (a.direction, a.signed_strength) == ("bullish", 0.8)
@@ -119,6 +121,7 @@ def test_relative_volume_compares_with_the_average_day_scaled_to_elapsed_time() 
         contexts={"A": replace(ctx("A"), avg_daily_volume=75_000.0), "B": ctx("B")},
         candles_1m={eq_key("A"): bars, eq_key("B"): bars},
         profile_symbols=(),
+        session_minutes=375,
     )
     a, b = flow.stocks
     # 6000 traded in 30 of 375 minutes; an average day would have 75000 * 30/375 = 6000 by now
@@ -129,3 +132,24 @@ def test_relative_volume_compares_with_the_average_day_scaled_to_elapsed_time() 
 def test_pace_is_blank_until_the_window_has_passed() -> None:
     bars = make_1m(eq_key("A"), "09:15", [(100, 100, 100, 100)] * 10)
     assert _flow("09:25", {"A": bars}).stocks[0].vol_pace is None
+
+
+def test_relative_volume_uses_the_session_length() -> None:
+    from dataclasses import replace
+
+    bars = make_1m(eq_key("A"), "09:15", [(100, 100, 100, 100)] * 30, volume=200)
+    kwargs = dict(
+        t=ist("09:45"),
+        mode="live",
+        session_open=OPEN,
+        members=[member("A")],
+        contexts={"A": replace(ctx("A"), avg_daily_volume=75_000.0)},
+        candles_1m={eq_key("A"): bars},
+        profile_symbols=(),
+    )
+    nse = build_flow(**kwargs, session_minutes=375)  # type: ignore[arg-type]
+    fx = build_flow(**kwargs, session_minutes=1439)  # type: ignore[arg-type]
+    assert nse.stocks[0].rel_volume == pytest.approx(1.0)
+    assert fx.stocks[0].rel_volume == pytest.approx(
+        1439 / 375 * 1.0, abs=1e-3
+    )  # rel_volume is rounded to 3 places

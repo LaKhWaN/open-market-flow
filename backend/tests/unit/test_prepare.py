@@ -1,6 +1,6 @@
 import shutil
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,6 +12,7 @@ from omf.config.loader import EnvSettings, LoadedConfig, default_config_dir, loa
 from omf.config.schema import PathsConfig
 from omf.history.store import HistoryStore
 from omf.market_calendar.clock import ManualClock
+from omf.models import Candle, Instrument
 from omf.prepare import (
     NotATradingDayError,
     PreparedDay,
@@ -23,6 +24,7 @@ from omf.prepare import (
 )
 from omf.recorder.meta import RecordingMeta
 from omf.timeutil import at
+from tests.unit.test_fx_universe import fx
 
 D = date(2026, 1, 5)  # Monday; fake data ignores holidays
 
@@ -120,3 +122,46 @@ def test_cli_prepare_rejects_weekend(tmp_path: Path, monkeypatch: pytest.MonkeyP
     result = CliRunner().invoke(app, ["prepare", "--date", "2026-01-10", "--config-dir", str(config_dir)])
     assert result.exit_code == 1
     assert not (tmp_path / "var" / "prepared" / "2026-01-10.json").exists()
+
+
+class StubFxAdapter:
+    """Not a FakeAdapter: forces the real-broker path of prepare_day."""
+
+    name = "stub-fx"
+
+    def __init__(self, symbols: list[str]) -> None:
+        self._instruments = [fx(s) for s in symbols]
+
+    async def get_instruments(self) -> list[Instrument]:
+        return self._instruments
+
+    async def get_daily_history(self, instrument_key: str, start: date, end: date) -> list[Candle]:
+        days = [date(2026, 1, 1) + timedelta(days=i) for i in range(2)]  # Thu, Fri: FX days are Mon-Fri
+        return [
+            Candle(instrument_key, "1d", at(d, time(0, 0)), 1.10, 1.12, 1.09, 1.11, 1000, None)
+            for d in days
+            if start <= d <= end
+        ]
+
+
+async def test_forex_prepare_needs_no_sectors_or_ban_list(tmp_path: Path) -> None:
+    base = load_config(
+        default_config_dir().parent / "config" / "forex", env=EnvSettings(omf_broker="ctrader")
+    )
+    var = tmp_path / "var"
+    paths = PathsConfig(data_dir=var, recordings_dir=var / "recordings", db_path=var / "omf.duckdb")
+    cfg = replace(base, app=base.app.model_copy(update={"paths": paths}))
+    assert cfg.app.market.kind == "forex"
+    assert not cfg.reference_dir.exists()  # no sectors.csv, ban list or corporate actions to read
+    wanted = list(cfg.app.market.symbols)
+    adapter = StubFxAdapter([*wanted[:3], "GBPUSD.r"])
+    with HistoryStore(tmp_path / "history.duckdb") as store:
+        prepared = await prepare_day(adapter, cfg, D, store=store)  # type: ignore[arg-type]
+    assert [m.symbol for m in prepared.universe] == wanted[:3]
+    assert all(m.future is None and not m.banned for m in prepared.universe)
+    assert prepared.ban_list.source == "disabled" and not prepared.ban_list.symbols
+    assert prepared.instrument_keys == [f"FX|{s}" for s in wanted[:3]]
+    assert set(prepared.day_context) == set(wanted[:3])
+    assert prepared.day_context["EURUSD"].prev_close == 1.11
+    assert "corporate_actions_missing" not in prepared.warnings
+    assert any(w.startswith("symbols not offered by this broker") for w in prepared.warnings)

@@ -28,7 +28,7 @@ from omf.recorder.records import DayContextRecord, MemberRecord
 from omf.reference.ban_list import BanList, BanSource, fetch_ban_list
 from omf.reference.corporate_actions import CorporateAction, load_corporate_actions
 from omf.reference.sectors import load_sectors
-from omf.reference.universe import build_universe
+from omf.reference.universe import build_fx_universe, build_universe
 from omf.timeutil import at, ensure_ist
 
 HISTORY_BUFFER_DAYS = 7
@@ -159,6 +159,10 @@ async def prepare_day(
     if not fake:
         warnings.extend(TradingCalendar(cfg.calendar, cfg.app.session).warnings_for(session_date))
 
+    forex = cfg.app.market.kind == "forex"
+    if forex:  # no sectors.csv, ban list or corporate actions: pairs only
+        sectors = {}
+        ban_list = BanList(session_date, frozenset(), "disabled", None)
     if sectors is None:
         if isinstance(adapter, FakeAdapter):
             sectors = adapter.sector_map()
@@ -175,15 +179,19 @@ async def prepare_day(
     if ban_list.warning:
         warnings.append(f"ban_list:{ban_list.warning}")
 
-    built = build_universe(
-        await adapter.get_instruments(),
-        session_date,
-        sectors=sectors,
-        banned=ban_list.symbols,
-        rollover=cfg.scoring.oi.rollover,
-    )
+    instruments = await adapter.get_instruments()
+    if forex:
+        built = build_fx_universe(instruments, cfg.app.market.symbols)
+    else:
+        built = build_universe(
+            instruments,
+            session_date,
+            sectors=sectors,
+            banned=ban_list.symbols,
+            rollover=cfg.scoring.oi.rollover,
+        )
     warnings.extend(built.warnings)
-    actions = _load_actions(cfg, warnings)
+    actions = {} if forex else _load_actions(cfg, warnings)
 
     start = session_date - timedelta(days=cfg.scoring.adr.window_calendar_days + HISTORY_BUFFER_DAYS)
     end = session_date - timedelta(days=1)

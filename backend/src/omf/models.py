@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-Segment = Literal["NSE_EQ", "NSE_FO"]
-InstrumentType = Literal["EQ", "FUT"]
+Segment = Literal["NSE_EQ", "NSE_FO", "FX"]
+InstrumentType = Literal["EQ", "FUT", "SPOT"]
 Interval = Literal["1m", "5m", "1d"]
 Direction = Literal["bullish", "bearish", "choppy"]
 

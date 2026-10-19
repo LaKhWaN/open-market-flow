@@ -11,8 +11,6 @@ from omf.engine.snapshot import ONE_MIN, finished_1m
 from omf.engine.types import FlowProfileBin, FlowSnapshot, FlowStock
 from omf.models import Candle, DayContext, Direction, UniverseMember
 
-SESSION_MINUTES = 375  # 09:15-15:30
-
 
 def _path(
     candles: Sequence[Candle], session_open: datetime, minutes: int, prev_close: float | None
@@ -38,11 +36,13 @@ def _pace(candles: Sequence[Candle], session_open: datetime, minutes: int, windo
     return (recent / span) / (total / minutes)
 
 
-def _relative_volume(candles: Sequence[Candle], minutes: int, avg_daily: float | None) -> float | None:
-    """Today's volume so far against an average day's, pro rata by elapsed minutes of a 375-minute session."""
+def _relative_volume(
+    candles: Sequence[Candle], minutes: int, avg_daily: float | None, session_minutes: int
+) -> float | None:
+    """Today's volume so far against an average day's, pro rata by elapsed minutes of the session."""
     if not avg_daily or minutes <= 0:
         return None
-    expected = avg_daily * min(1.0, minutes / SESSION_MINUTES)
+    expected = avg_daily * min(1.0, minutes / session_minutes)
     return sum(c.volume for c in candles) / expected
 
 
@@ -78,6 +78,7 @@ def build_flow(
     profile_bins: int = 24,
     pace_minutes: int = 15,
     directions: Mapping[str, tuple[Direction, float | None]] | None = None,
+    session_minutes: int,
 ) -> FlowSnapshot:
     minutes = max(0, int((t - session_open) / ONE_MIN))
     wanted = set(profile_symbols)
@@ -103,7 +104,9 @@ def build_flow(
                 last=candles[-1].close if candles else None,
                 volume=sum(c.volume for c in candles),
                 vol_pace=_pace(candles, session_open, minutes, pace_minutes),
-                rel_volume=_relative_volume(candles, minutes, ctx.avg_daily_volume if ctx else None),
+                rel_volume=_relative_volume(
+                    candles, minutes, ctx.avg_daily_volume if ctx else None, session_minutes
+                ),
             )
         )
         if m.symbol in wanted and candles:

@@ -140,3 +140,16 @@ def test_flow_covers_universe_with_board_profiles_and_map_directions() -> None:
         assert len(s.path) == 30
         if by_map[s.symbol].pct_change is not None:
             assert s.pct_change == by_map[s.symbol].pct_change
+
+
+def test_flow_relative_volume_uses_the_nse_session_length_of_375_minutes() -> None:
+    from dataclasses import replace
+
+    m = market(30)
+    sym = m.universe[0].symbol
+    contexts = {**m.contexts, sym: replace(m.contexts[sym], avg_daily_volume=75_000.0)}
+    host = EngineHost(m.universe, contexts, mode="live", session=m.session)
+    host.add_candles(m.candles)
+    flow = host.flow_at(host.snapshot_at(ts("09:45"), CFG))
+    stock = next(s for s in flow.stocks if s.symbol == sym)
+    assert stock.rel_volume == pytest.approx(stock.volume / (75_000.0 * 30 / 375))

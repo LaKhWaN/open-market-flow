@@ -61,6 +61,7 @@ class EngineHost:
         self._contexts = dict(day_context)
         self._mode: Mode = mode
         self._first_minute = session.open + ONE_MINUTE
+        self._session_minutes = len(session.evaluation_minutes())
         self._executor = executor
         self._equity_keys = {m.equity.instrument_key for m in self._members}
         self._future_keys = {m.future.instrument_key for m in self._members if m.future is not None}
@@ -178,6 +179,7 @@ class EngineHost:
             candles_1m=self._candles,
             profile_symbols=[r.symbol for r in snapshot.bullish + snapshot.bearish],
             directions={p.symbol: (p.direction, p.signed_strength) for p in snapshot.map},
+            session_minutes=self._session_minutes,
         )
 
     async def aflow_at(self, snapshot: MarketSnapshot) -> FlowSnapshot:
