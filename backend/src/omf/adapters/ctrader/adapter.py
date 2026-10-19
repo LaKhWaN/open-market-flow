@@ -168,10 +168,10 @@ class CTraderAdapter:
         return conn, account_id
 
     def _pick_account(self, token: CTraderToken, accounts: Sequence[mm.ProtoOACtidTraderAccount]) -> int:
-        listed = {a.ctidTraderAccountId for a in accounts}
-        if token.account_id is not None and token.account_id in listed:
-            return token.account_id
         live = self._environment == "live"
+        matching = {a.ctidTraderAccountId for a in accounts if a.isLive == live}
+        if token.account_id is not None and token.account_id in matching:
+            return token.account_id
         for account in accounts:
             if account.isLive == live:
                 self._store.set_account(account.ctidTraderAccountId)

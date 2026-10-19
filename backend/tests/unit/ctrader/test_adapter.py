@@ -239,6 +239,19 @@ async def test_ensure_auth_fails_once_a_failed_refresh_ended_the_session(
     assert all(secret not in status.message for secret in SECRETS)
 
 
+async def test_a_stored_account_of_the_wrong_environment_is_ignored(
+    adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], tmp_path: Path
+) -> None:
+    adapter, server = adapter_and_server(account_id=5)  # environment is demo
+    server.accounts = [
+        mm.ProtoOACtidTraderAccount(ctidTraderAccountId=5, isLive=True),
+        mm.ProtoOACtidTraderAccount(ctidTraderAccountId=6, isLive=False),
+    ]
+    assert (await adapter.ensure_auth()).message == "cTrader demo account 6"
+    stored = _store(tmp_path).load()
+    assert stored is not None and stored.account_id == 6
+
+
 async def test_a_rejected_token_is_a_failed_status_without_secrets(
     adapter_and_server: Callable[..., tuple[CTraderAdapter, FakeCTrader]], caplog: pytest.LogCaptureFixture
 ) -> None:
