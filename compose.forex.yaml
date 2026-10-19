@@ -1,11 +1,13 @@
 # Overlay: the forex profile (cTrader). Needs your own cTrader account, see docs/setup/ctrader.md.
 #   docker compose -p omf-forex -f docker-compose.yml -f compose.forex.yaml up -d --build
+# DEV ONLY: OMF_FOREX_BROKER=yahoo swaps in unofficial Yahoo prices, no account needed (docs/setup/forex-yahoo-dev.md):
+#   OMF_FOREX_BROKER=yahoo docker compose -p omf-forex -f docker-compose.yml -f compose.forex.yaml up -d
 # Serves on 127.0.0.1:8001 (override with OMF_PORT; leave OMF_PORT out of .env or set it to 8001).
 # Forex data lands in ./var/forex (config/forex/app.yaml points there), apart from the NSE data in ./var.
 x-forex: &forex
   environment:
     OMF_CONFIG_DIR: /app/config/forex
-    OMF_BROKER: ctrader
+    OMF_BROKER: ${OMF_FOREX_BROKER:-ctrader}
     CTRADER_CLIENT_ID: ${CTRADER_CLIENT_ID:-}
     CTRADER_CLIENT_SECRET: ${CTRADER_CLIENT_SECRET:-}
     CTRADER_REDIRECT_URI: ${CTRADER_REDIRECT_URI:-http://127.0.0.1:${OMF_PORT:-8001}/api/broker/callback}

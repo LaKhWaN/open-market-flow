@@ -109,6 +109,8 @@ docker compose -p omf-forex -f docker-compose.yml -f compose.forex.yaml up -d --
 
 Open **http://127.0.0.1:8001** and log in from **Settings**. Forex data is kept in `var/forex`. NSE keeps working unchanged: the default stack, its port and its data are not touched.
 
+To only look at the forex dashboard without a broker account, a dev-only Yahoo Finance source is available (personal use, unofficial and delayed prices): `OMF_FOREX_BROKER=yahoo docker compose -p omf-forex -f docker-compose.yml -f compose.forex.yaml up -d`. See [docs/setup/forex-yahoo-dev.md](docs/setup/forex-yahoo-dev.md).
+
 ## Daily use
 
 - **Leave it running.** `docker compose up -d` keeps the stack up across reboots (`restart: unless-stopped`). The backend records every trading session to `var/recordings/`.

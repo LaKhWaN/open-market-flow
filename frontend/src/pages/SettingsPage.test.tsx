@@ -89,6 +89,28 @@ describe("SettingsPage", () => {
     expect(screen.queryByRole("link", { name: "Log in with Upstox" })).not.toBeInTheDocument();
   });
 
+  it("shows only the data source line when the broker is yahoo", async () => {
+    renderApp("/settings", {
+      ...defaultRoutes(),
+      "/api/market": {
+        kind: "forex",
+        broker: "yahoo",
+        price_digits: 5,
+        display_timezone: "America/New_York",
+        session_open_display: "17:00",
+        session_minutes: 1439,
+        currency_symbol: "",
+      },
+      "/api/broker/status": { ok: true, method: "none", expires_at: null, message: "Yahoo Finance (unofficial, delayed, dev only)" },
+    });
+    expect(await screen.findByText("Data source: Yahoo Finance (dev only). No login needed.")).toBeInTheDocument();
+    const broker = screen.getByRole("region", { name: "Broker connection" });
+    await waitFor(() => expect(broker).toHaveTextContent("Connected"));
+    expect(broker).not.toHaveTextContent("Connected ·");
+    expect(screen.queryByLabelText("Upstox analytics token")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Log in with/ })).not.toBeInTheDocument();
+  });
+
   it("hosts the scoring parameter editor", async () => {
     renderApp("/settings");
     expect(await screen.findByRole("region", { name: "Scoring parameters" })).toBeInTheDocument();

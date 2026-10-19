@@ -185,7 +185,7 @@ class FreshnessConfig(Section):
 
 
 class BrokerConfig(Section):
-    name: Literal["upstox", "fake", "ctrader"] = "upstox"
+    name: Literal["upstox", "fake", "ctrader", "yahoo"] = "upstox"
     environment: Literal["demo", "live"] = "demo"
 
 

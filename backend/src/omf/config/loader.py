@@ -40,7 +40,7 @@ class EnvSettings(BaseSettings):
     ctrader_client_id: str | None = None
     ctrader_client_secret: SecretStr | None = None
     ctrader_redirect_uri: str | None = None
-    omf_broker: Literal["upstox", "fake", "ctrader"] | None = None
+    omf_broker: Literal["upstox", "fake", "ctrader", "yahoo"] | None = None
     omf_trust_proxy: bool = False
 
 

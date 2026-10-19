@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/broker", tags=["broker"])
 Services = Annotated[AppServices, Depends(get_services)]
 OAUTH_STATE_TTL = timedelta(minutes=10)
+NO_LOGIN = "Yahoo Finance (dev only) needs no login"
 
 
 def token_store_for(loaded: LoadedConfig) -> TokenStore:
@@ -47,6 +48,8 @@ async def save_token(body: TokenIn, services: Services) -> AuthStatusOut:
         raise HTTPException(409, "the fake broker does not use tokens")
     if services.adapter.name == "ctrader":
         raise HTTPException(409, "cTrader uses OAuth login; paste-token is Upstox only")
+    if services.adapter.name == "yahoo":
+        raise HTTPException(409, NO_LOGIN)
     store = token_store_for(services.loaded)
     store.save(StoredToken("analytics_token", SecretStr(body.token.strip()), services.clock.now(), None))
     if services.redactor:
@@ -57,6 +60,8 @@ async def save_token(body: TokenIn, services: Services) -> AuthStatusOut:
 
 @router.get("/login", status_code=307, responses={400: {"model": ErrorOut}})
 async def login(services: Services) -> RedirectResponse:
+    if services.adapter.name == "yahoo":
+        raise HTTPException(409, NO_LOGIN)
     env = services.env
     ctrader = services.adapter.name == "ctrader"
     client_id = env.ctrader_client_id if ctrader else env.upstox_api_key
@@ -83,6 +88,8 @@ async def callback(
 ) -> RedirectResponse:
     if error is not None or code is None:
         return _settings_redirect("broker=error&reason=denied")
+    if services.adapter.name == "yahoo":
+        return _settings_redirect("broker=error&reason=config")
     if services.adapter.name == "ctrader":
         return await _ctrader_callback(services, code, state)
     expiry = services.oauth_states.pop(state or "", None)

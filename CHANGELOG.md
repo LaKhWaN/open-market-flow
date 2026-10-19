@@ -18,3 +18,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Light and dark theme on every page (System / Light / Dark).
 - Docker Compose stack bound to 127.0.0.1, fake-broker mode, Upstox setup guide, disclaimer, contributing and security docs.
 - Forex profile (`config/forex`) on a cTrader account: read-only Open API login, spot-tick feed, M1/D1 history, 5-digit prices and a 24-hour FX session; `compose.forex.yaml` and the [cTrader setup guide](docs/setup/ctrader.md). NSE is unchanged.
+- Dev-only Yahoo Finance data source for the forex profile (`OMF_FOREX_BROKER=yahoo`) to view the dashboard locally without a broker account; polled, unofficial and delayed, see [docs/setup/forex-yahoo-dev.md](docs/setup/forex-yahoo-dev.md). Production data stays cTrader.

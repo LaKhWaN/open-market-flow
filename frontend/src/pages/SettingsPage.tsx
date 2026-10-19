@@ -18,7 +18,9 @@ function errorText(err: unknown): string {
 }
 
 function BrokerSection() {
-  const ctrader = displayProfile().broker === "ctrader";
+  const broker = displayProfile().broker;
+  const ctrader = broker === "ctrader";
+  const yahoo = broker === "yahoo";
   const [status, setStatus] = useState<AuthStatusOut | null>(null);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,7 +67,7 @@ function BrokerSection() {
       {status ? (
         <div className="text-sm">
           <p className={status.ok ? "text-emerald-300" : "text-amber-300"}>
-            {status.ok ? (ctrader ? "Connected" : `Connected · ${METHOD_TEXT[status.method]}`) : "Not connected"}
+            {status.ok ? (ctrader || yahoo ? "Connected" : `Connected · ${METHOD_TEXT[status.method]}`) : "Not connected"}
           </p>
           <p className="text-slate-400">{status.message}</p>
           {status.expires_at && (
@@ -83,7 +85,9 @@ function BrokerSection() {
         </p>
       )}
 
-      {ctrader ? (
+      {yahoo ? (
+        <p className="text-sm text-slate-400">Data source: Yahoo Finance (dev only). No login needed.</p>
+      ) : ctrader ? (
         <div className="space-y-1 text-sm">
           <a href="/api/broker/login" className="inline-block rounded border border-slate-700 px-3 py-1 hover:bg-slate-800">
             Log in with cTrader

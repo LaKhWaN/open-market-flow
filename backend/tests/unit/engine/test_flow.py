@@ -153,3 +153,23 @@ def test_relative_volume_uses_the_session_length() -> None:
     assert fx.stocks[0].rel_volume == pytest.approx(
         1439 / 375 * 1.0, abs=1e-3
     )  # rel_volume is rounded to 3 places
+
+
+def test_zero_volume_candles_give_blank_pace_and_relative_volume_not_nan() -> None:
+    """Yahoo forex bars carry no volume: pace and relative volume stay blank and the profile still builds."""
+    from dataclasses import replace
+
+    bars = make_1m(eq_key("A"), "09:15", [(100, 101, 99, 100), (100, 102, 100, 102)] * 15, volume=0)
+    flow = build_flow(
+        t=ist("09:45"),
+        mode="live",
+        session_open=OPEN,
+        members=[member("A")],
+        contexts={"A": replace(ctx("A"), avg_daily_volume=None)},
+        candles_1m={eq_key("A"): bars},
+        profile_symbols=("A",),
+        session_minutes=375,
+    )
+    (a,) = flow.stocks
+    assert (a.volume, a.vol_pace, a.rel_volume) == (0, None, None)
+    assert all(x.up_volume == x.down_volume == 0 for x in flow.profiles["A"])
