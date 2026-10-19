@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { detailAlphaFixture } from "../../test/fixtures";
+import { configureDisplay } from "../../lib/format";
 import { lwcCharts } from "../../test/lwcMock";
 import { ChartLegend } from "./ChartLegend";
 import { StockChart } from "./StockChart";
@@ -18,6 +19,23 @@ describe("StockChart", () => {
     expect(chart.series[0]!.setData.mock.calls[0]![0]).toHaveLength(10);
     expect(chart.series[0]!.attachPrimitive.mock.calls[0]![0]).toBeInstanceOf(ZoneBoxesPrimitive);
     expect(screen.getByRole("img", { name: /5-minute chart of ALPHA/ })).toBeInTheDocument();
+  });
+
+  it("keeps NSE price precision at 2 and follows price_digits for forex", () => {
+    const { unmount } = render(<StockChart detail={detailAlphaFixture} interval="5m" />);
+    for (const s of lwcCharts[0]!.series) expect(s.options.priceFormat).toEqual({ type: "price", precision: 2, minMove: 0.01 });
+    unmount();
+    configureDisplay({
+      kind: "forex",
+      broker: "ctrader",
+      price_digits: 5,
+      display_timezone: "America/New_York",
+      session_open_display: "17:00",
+      session_minutes: 1439,
+      currency_symbol: "",
+    });
+    render(<StockChart detail={detailAlphaFixture} interval="5m" />);
+    for (const s of lwcCharts[1]!.series) expect(s.options.priceFormat).toEqual({ type: "price", precision: 5, minMove: 0.00001 });
   });
 
   it("labels only the current setup's price lines", () => {

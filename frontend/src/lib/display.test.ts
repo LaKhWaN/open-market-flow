@@ -2,7 +2,8 @@ import { afterEach, expect, it } from "vitest";
 import type { MarketOut } from "../api/types";
 import { axisTicks, sessionMinutes } from "../features/flow/session";
 import { minuteLabel } from "../features/flow/theme";
-import { configureDisplay, fmtPrice, fmtTimeIST, resetDisplay } from "./format";
+import { DIMENSION_LABELS } from "../features/stats/labels";
+import { chartPriceFormat, configureDisplay, fmtPrice, fmtTimeIST, marketMinuteDisplay, resetDisplay } from "./format";
 
 afterEach(() => resetDisplay());
 
@@ -37,4 +38,14 @@ it("keeps NSE formatting by default", () => {
   expect(minuteLabel(0)).toBe("09:15");
   expect(sessionMinutes()).toBe(375);
   expect(axisTicks()).toEqual([45, 105, 165, 225, 285, 345]);
+});
+
+it("labels market-time strings truthfully per profile", () => {
+  expect(marketMinuteDisplay("09:16")).toBe("09:16");
+  expect(DIMENSION_LABELS.time_bucket).toBe("Formation time (IST)");
+  expect(chartPriceFormat()).toEqual({ type: "price", precision: 2, minMove: 0.01 });
+  configureDisplay(FOREX);
+  expect(marketMinuteDisplay("00:30")).toBe("17:30");
+  expect(marketMinuteDisplay("07:00")).toBe("00:00");
+  expect(DIMENSION_LABELS.time_bucket).toBe("Formation time (market time)");
 });

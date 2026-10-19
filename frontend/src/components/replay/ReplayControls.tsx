@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReplayControlBody, ReplaySessionOut, ReplayState } from "../../api/types";
-import { fmtDateIST } from "../../lib/format";
+import { fmtDateIST, marketMinuteDisplay, tzLabel } from "../../lib/format";
 import { minuteRange } from "../../lib/minutes";
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -106,13 +106,13 @@ export function ReplayControls({ sessions, state, busy, onStart, onControl }: Pr
               Stop
             </button>
             <span className="text-sm text-slate-300">
-              {`${fmtDateIST(state.date)} · ${state.minute} IST`}
+              {`${fmtDateIST(state.date)} · ${marketMinuteDisplay(state.minute)} ${tzLabel()}`}
             </span>
           </div>
           <input
             type="range"
             aria-label="Replay minute"
-            aria-valuetext={`${previewMinute} IST`}
+            aria-valuetext={`${marketMinuteDisplay(previewMinute)} ${tzLabel()}`}
             min={0}
             max={Math.max(0, minutes.length - 1)}
             step={1}
@@ -125,9 +125,9 @@ export function ReplayControls({ sessions, state, busy, onStart, onControl }: Pr
             className="w-full accent-sky-400"
           />
           <div className="flex justify-between text-[11px] text-slate-500">
-            <span>{state.first_minute}</span>
-            <span>{previewMinute}</span>
-            <span>{state.last_minute}</span>
+            <span>{marketMinuteDisplay(state.first_minute)}</span>
+            <span>{marketMinuteDisplay(previewMinute)}</span>
+            <span>{marketMinuteDisplay(state.last_minute)}</span>
           </div>
         </div>
       )}

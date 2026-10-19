@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ReplayState } from "../../api/types";
+import { configureDisplay, resetDisplay } from "../../lib/format";
 import { replayStateFixture, sessionsFixture } from "../../test/fixtures";
 import { ReplayControls } from "./ReplayControls";
 
@@ -78,5 +79,30 @@ describe("ReplayControls", () => {
   it("disables the step button on the last minute", () => {
     setup({ ...replayStateFixture, minute: "15:30" });
     expect(screen.getByRole("button", { name: "Step one minute" })).toBeDisabled();
+  });
+
+  it("labels the replay clock IST for NSE", () => {
+    setup({ ...replayStateFixture, minute: "09:16" });
+    expect(screen.getByText(/· 09:16 IST$/)).toBeInTheDocument();
+  });
+
+  it("shows the replay clock in New York time for forex, not the FX market-time string", () => {
+    configureDisplay({
+      kind: "forex",
+      broker: "ctrader",
+      price_digits: 5,
+      display_timezone: "America/New_York",
+      session_open_display: "17:00",
+      session_minutes: 1439,
+      currency_symbol: "",
+    });
+    try {
+      setup({ ...replayStateFixture, minute: "00:30", first_minute: "00:00", last_minute: "23:59" });
+      expect(screen.getByText(/· 17:30 ET$/)).toBeInTheDocument();
+      expect(screen.getByRole("slider", { name: "Replay minute" })).toHaveAttribute("aria-valuetext", "17:30 ET");
+      expect(document.body.textContent).not.toContain("IST");
+    } finally {
+      resetDisplay();
+    }
   });
 });

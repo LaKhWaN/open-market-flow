@@ -51,6 +51,24 @@ export const currencySymbol = (): string => profile.currency_symbol;
 export const tzLabel = (): string => (profile.display_timezone === "Asia/Kolkata" ? "IST" : profile.display_timezone === "America/New_York" ? "ET" : profile.display_timezone);
 resetDisplay();
 
+/** Label for "HH:MM" strings the backend sends in market time (IST for NSE, FX = New York + 7 h for forex). */
+export const marketTzLabel = (): string => (profile.kind === "nse" ? tzLabel() : "market time");
+
+/** A market-time "HH:MM" shown in the display zone: unchanged for NSE, minus the 7 h FX shift for forex. */
+export function marketMinuteDisplay(hhmm: string): string {
+  if (profile.kind === "nse") return hhmm;
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const t = (h * 60 + m - 7 * 60 + 24 * 60) % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+/** lightweight-charts priceFormat for the current market (NSE: precision 2, minMove 0.01). */
+export const chartPriceFormat = () => ({
+  type: "price" as const,
+  precision: profile.price_digits,
+  minMove: 10 ** -profile.price_digits,
+});
+
 /** Display-timezone UTC offset (seconds) at an instant; follows DST, unlike a fixed constant. */
 export function displayOffsetSeconds(epochSeconds: number): number {
   const p: Record<string, number> = {};

@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef } from "react";
 import type { StockDetail } from "../../api/types";
 import { CHART_SURFACE, COLORS } from "../../lib/colors";
+import { chartPriceFormat } from "../../lib/format";
 import { useTheme } from "../../lib/theme";
 import { candleSeriesData, levelLines, LINE_STYLES, vwapSeriesData, zoneBoxes } from "./chartModel";
 import { ZoneBoxesPrimitive } from "./ZoneBoxesPrimitive";
@@ -50,6 +51,7 @@ export function StockChart({ detail, interval }: { detail: StockDetail; interval
       wickDownColor: COLORS.bear,
       borderVisible: false,
       priceLineVisible: false,
+      priceFormat: chartPriceFormat(),
     });
     const vwap = chart.addSeries(LineSeries, {
       color: COLORS.vwap,
@@ -57,6 +59,7 @@ export function StockChart({ detail, interval }: { detail: StockDetail; interval
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
+      priceFormat: chartPriceFormat(),
     });
     const zones = new ZoneBoxesPrimitive();
     candles.attachPrimitive(zones);

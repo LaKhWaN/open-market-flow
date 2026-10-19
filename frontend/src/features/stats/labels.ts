@@ -1,7 +1,11 @@
+import { marketTzLabel } from "../../lib/format";
+
 export const DIMENSION_LABELS: Record<string, string> = {
   all: "All zones",
   direction: "Direction",
-  time_bucket: "Formation time (IST)",
+  get time_bucket() {
+    return `Formation time (${marketTzLabel()})`;
+  },
   displacement: "Displacement",
   on_board: "On board when formed",
   sector: "Sector",
