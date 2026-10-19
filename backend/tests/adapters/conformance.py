@@ -26,13 +26,14 @@ class ConformanceCase:
     adapter: MarketDataAdapter
     now: datetime  # the adapter clock's current time
     session: SessionWindow  # today's session at `now`
-    equity_key: str  # a listed F&O equity
-    future_key: str  # its current-month future
+    equity_key: str  # a listed F&O equity (for FX: any listed instrument)
+    future_key: str | None  # its current-month future; None for an adapter with no futures (FX)
     unknown_key: str  # a key the adapter must reject
     history_start: date
     history_end: date
     stream_keys: Sequence[str]
     stream_ticks: int = 20  # 0 skips the stream check (covered by the adapter's own feed tests)
+    expected_segments: tuple[str, ...] = ("NSE_EQ", "NSE_FO")  # the only segments the adapter may list
 
 
 def _aware_market(value: datetime, what: str) -> None:
@@ -71,10 +72,17 @@ async def check_instruments(case: ConformanceCase) -> None:
     keys = [i.instrument_key for i in instruments]
     assert len(set(keys)) == len(keys), "instrument keys must be unique"
     equities = {i.instrument_key for i in instruments if i.instrument_type == "EQ"}
-    assert case.equity_key in equities and case.future_key in keys
+    assert case.equity_key in keys
+    if "NSE_EQ" in case.expected_segments:
+        assert case.equity_key in equities
+    if case.future_key is not None:
+        assert case.future_key in keys
     for i in instruments:
         assert i.symbol and i.lot_size >= 1 and i.tick_size > 0, f"bad instrument {i.instrument_key}"
-        if i.instrument_type == "EQ":
+        assert i.segment in case.expected_segments, f"{i.instrument_key}: unexpected segment {i.segment}"
+        if i.segment == "FX":
+            assert (i.instrument_type, i.expiry, i.underlying_key) == ("SPOT", None, None), i.instrument_key
+        elif i.instrument_type == "EQ":
             assert (i.segment, i.expiry, i.underlying_key) == ("NSE_EQ", None, None), i.instrument_key
         else:
             assert i.segment == "NSE_FO" and i.expiry is not None, i.instrument_key

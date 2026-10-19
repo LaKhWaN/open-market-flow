@@ -9,7 +9,7 @@ import asyncio
 import contextlib
 import itertools
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Any
 
 from google.protobuf.message import DecodeError, Message
@@ -66,6 +66,10 @@ class CTraderConnection:
         self._closed = False
         self._dead = False  # socket gone, by close() or by the server
 
+    @property
+    def connected(self) -> bool:
+        return self._ws is not None and not self._dead
+
     async def open(self) -> None:
         self._ws = await connect(self._url, max_size=None, open_timeout=self._timeout, ping_interval=None)
         self._tasks = [asyncio.create_task(self._read()), asyncio.create_task(self._heartbeat())]
@@ -91,7 +95,7 @@ class CTraderConnection:
             raise CTraderError("UNEXPECTED_RESPONSE", type(result).__name__)
         return result
 
-    async def events(self) -> AsyncIterator[Message]:
+    async def events(self) -> AsyncGenerator[Message]:
         while (event := await self._events.get()) is not None:
             yield event
         self._events.put_nowait(None)  # later iterators end too

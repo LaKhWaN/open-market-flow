@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import TracebackType
@@ -144,7 +145,8 @@ class FakeCTrader:
         """To every client, or (with `symbol_id`) only those subscribed to that symbol."""
         for ws, session in list(self._clients.items()):
             if symbol_id is None or symbol_id in session.subscribed:
-                await ws.send(frame)
+                with contextlib.suppress(ConnectionClosed):  # a client mid-reconnect may already be gone
+                    await ws.send(frame)
 
     async def push_spot(self, symbol_id: int, bid: int | None, ask: int | None, ts_ms: int) -> None:
         """bid/ask are raw cTrader integers (price * 1e5); None leaves that side out of the event.
@@ -161,7 +163,8 @@ class FakeCTrader:
                     ask=ask,
                     timestamp=ts_ms if session.spot_timestamps else None,
                 )
-                await ws.send(codec.encode(event))
+                with contextlib.suppress(ConnectionClosed):
+                    await ws.send(codec.encode(event))
 
     async def invalidate_token(self, reason: str = "token revoked") -> None:
         await self.push(
