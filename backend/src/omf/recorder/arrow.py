@@ -1,5 +1,5 @@
 """Tick/Candle <-> Arrow tables. Timestamps go through integer epoch microseconds so round trips are
-exact and always come back as IST-aware datetimes."""
+exact, are stored as UTC and come back as market-time-aware datetimes."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from typing import Any
 import pyarrow as pa
 
 from omf.models import Candle, Tick
-from omf.timeutil import IST, ensure_ist
+from omf.timeutil import ensure_ist
 
-IST_TIMESTAMP = pa.timestamp("us", tz="Asia/Kolkata")
+UTC_TIMESTAMP = pa.timestamp("us", tz="UTC")
 TICK_SCHEMA = pa.schema(
     [
         ("instrument_key", pa.string()),
-        ("exchange_ts", IST_TIMESTAMP),
-        ("received_ts", IST_TIMESTAMP),
+        ("exchange_ts", UTC_TIMESTAMP),
+        ("received_ts", UTC_TIMESTAMP),
         ("ltp", pa.float64()),
         ("ltq", pa.int64()),
         ("volume_today", pa.int64()),
@@ -29,7 +29,7 @@ CANDLE_SCHEMA = pa.schema(
     [
         ("instrument_key", pa.string()),
         ("interval", pa.string()),
-        ("ts", IST_TIMESTAMP),
+        ("ts", UTC_TIMESTAMP),
         ("open", pa.float64()),
         ("high", pa.float64()),
         ("low", pa.float64()),
@@ -44,13 +44,11 @@ _MICRO = timedelta(microseconds=1)
 
 def _ts_array(values: Sequence[datetime]) -> Any:
     micros = [(ensure_ist(v) - _EPOCH) // _MICRO for v in values]
-    return pa.array(micros, type=pa.int64()).cast(IST_TIMESTAMP)
+    return pa.array(micros, type=pa.int64()).cast(UTC_TIMESTAMP)
 
 
 def _ts_values(column: Any) -> list[datetime]:
-    return [
-        (_EPOCH + timedelta(microseconds=us)).astimezone(IST) for us in column.cast(pa.int64()).to_pylist()
-    ]
+    return [ensure_ist(_EPOCH + timedelta(microseconds=us)) for us in column.cast(pa.int64()).to_pylist()]
 
 
 def ticks_to_table(ticks: Sequence[Tick]) -> Any:

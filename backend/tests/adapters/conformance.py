@@ -16,7 +16,7 @@ import pytest
 from omf.adapters.base import AdapterError, AuthStatus, ConnectionEvent, MarketDataAdapter, MarketStatusEvent
 from omf.market_calendar.calendar import SessionWindow
 from omf.models import Candle, Tick
-from omf.timeutil import IST
+from omf.timeutil import market_tz
 
 ONE_MINUTE = timedelta(minutes=1)
 
@@ -35,9 +35,11 @@ class ConformanceCase:
     stream_ticks: int = 20  # 0 skips the stream check (covered by the adapter's own feed tests)
 
 
-def _aware_ist(value: datetime, what: str) -> None:
+def _aware_market(value: datetime, what: str) -> None:
     assert value.tzinfo is not None, f"{what} must be timezone-aware"
-    assert value.utcoffset() == timedelta(hours=5, minutes=30), f"{what} must be IST, got {value.isoformat()}"
+    assert value.utcoffset() == value.astimezone(market_tz()).utcoffset(), (
+        f"{what} must be market time, got {value.isoformat()}"
+    )
 
 
 def _check_candles(candles: Sequence[Candle], interval: str, what: str) -> None:
@@ -46,7 +48,7 @@ def _check_candles(candles: Sequence[Candle], interval: str, what: str) -> None:
     assert stamps == sorted(stamps), f"{what}: candles not ascending"
     assert len(set(stamps)) == len(stamps), f"{what}: duplicate candle timestamps"
     for c in candles:
-        _aware_ist(c.ts, f"{what} ts")
+        _aware_market(c.ts, f"{what} ts")
         assert c.interval == interval, f"{what}: interval {c.interval!r} != {interval!r}"
         assert c.low <= min(c.open, c.close) <= max(c.open, c.close) <= c.high, (
             f"{what}: inconsistent OHLC at {c.ts}"
@@ -61,7 +63,7 @@ async def check_auth(case: ConformanceCase) -> None:
     if not status.ok:
         assert status.message, "a failed auth must explain itself"
     if status.expires_at is not None:
-        _aware_ist(status.expires_at.astimezone(IST), "expires_at")
+        _aware_market(status.expires_at.astimezone(market_tz()), "expires_at")
 
 
 async def check_instruments(case: ConformanceCase) -> None:
@@ -117,11 +119,11 @@ async def check_stream(case: ConformanceCase) -> None:
                 assert isinstance(event, (Tick, MarketStatusEvent, ConnectionEvent)), (
                     f"unexpected event {event!r}"
                 )
-                _aware_ist(event.received_ts, "received_ts")
+                _aware_market(event.received_ts, "received_ts")
                 if not isinstance(event, Tick):
                     continue
                 assert event.instrument_key in wanted, f"tick for unrequested key {event.instrument_key}"
-                _aware_ist(event.exchange_ts, "exchange_ts")
+                _aware_market(event.exchange_ts, "exchange_ts")
                 assert event.ltp > 0, f"non-positive ltp for {event.instrument_key}"
                 if event.volume_today is not None:
                     previous = last_volume.get(event.instrument_key, 0)
