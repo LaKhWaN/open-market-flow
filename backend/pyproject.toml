@@ -33,7 +33,12 @@ packages = ["src/omf"]
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-extend-exclude = ["src/omf/adapters/upstox/proto/MarketDataFeed_pb2.py", "src/omf/adapters/upstox/proto/MarketDataFeed_pb2.pyi"]
+extend-exclude = [
+    "src/omf/adapters/upstox/proto/MarketDataFeed_pb2.py",
+    "src/omf/adapters/upstox/proto/MarketDataFeed_pb2.pyi",
+    "src/omf/adapters/ctrader/proto/*_pb2.py",
+    "src/omf/adapters/ctrader/proto/*_pb2.pyi",
+]
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -73,7 +78,7 @@ dev = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["omf.adapters.upstox.proto.*"]
+module = ["omf.adapters.upstox.proto.*", "omf.adapters.ctrader.proto.*"]
 ignore_errors = true
 
 [[tool.mypy.overrides]]
