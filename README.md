@@ -99,6 +99,16 @@ printf 'OMF_UID=%s\nOMF_GID=%s\n' "$(id -u)" "$(id -g)" >> .env
 
 During market hours the boards appear about two seconds after each minute closes, starting 09:16 IST.
 
+## Forex (cTrader)
+
+A second profile runs the same boards on forex pairs and gold from **your own cTrader account**: a free demo account is enough. The login is read-only OAuth (scope `accounts`) and the app never sends a trading message. It needs a cTrader Open API app that Spotware has approved, so follow [docs/setup/ctrader.md](docs/setup/ctrader.md) first, then:
+
+```bash
+docker compose -p omf-forex -f docker-compose.yml -f compose.forex.yaml up -d --build
+```
+
+Open **http://127.0.0.1:8001** and log in from **Settings**. Forex data is kept in `var/forex`. NSE keeps working unchanged: the default stack, its port and its data are not touched.
+
 ## Daily use
 
 - **Leave it running.** `docker compose up -d` keeps the stack up across reboots (`restart: unless-stopped`). The backend records every trading session to `var/recordings/`.
